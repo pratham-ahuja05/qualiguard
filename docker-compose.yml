@@ -1,0 +1,101 @@
+# Local development stack. Every published port is bound to loopback.
+name: qualiguard
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-local-only-admin}
+      OWNER_DB_PASSWORD: ${OWNER_DB_PASSWORD:-local-only-owner}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # TCP, not the socket: the image runs a socket-only server during init.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "qg_owner", "-d", "qualiguard"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # One-shot operator step and the only service holding the owner credential.
+  migrate:
+    build: { context: ./backend, target: migrate }
+    environment:
+      ENVIRONMENT: local
+      OWNER_DATABASE_URL: postgresql://qg_owner:${OWNER_DB_PASSWORD:-local-only-owner}@postgres:5432/qualiguard
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-local-only-app}
+      MCP_DB_PASSWORD: ${MCP_DB_PASSWORD:-local-only-mcp}
+      DEMO_USERNAME: ${DEMO_USERNAME:-demo}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-local-only-demo}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Private: no published port. Every call still needs a signed run token.
+  mcp:
+    build: { context: ./backend, target: mcp }
+    environment:
+      ENVIRONMENT: local
+      PORT: "8001"
+      DATABASE_URL: postgresql://qg_mcp:${MCP_DB_PASSWORD:-local-only-mcp}@postgres:5432/qualiguard
+      MCP_SIGNING_KEY: ${MCP_SIGNING_KEY:-local-only-signing-key-0123456789abcdef}
+      ALLOWED_HOSTS: mcp:8001
+      BUSINESS_TIMEZONE: ${BUSINESS_TIMEZONE:-Asia/Kolkata}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build: { context: ./backend, target: api }
+    environment:
+      ENVIRONMENT: local
+      PORT: "8000"
+      DATABASE_URL: postgresql://qg_app:${APP_DB_PASSWORD:-local-only-app}@postgres:5432/qualiguard
+      # Local fixtures only. Production refuses to start if this is set.
+      FIXTURE_DATABASE_URL: postgresql://qg_mcp:${MCP_DB_PASSWORD:-local-only-mcp}@postgres:5432/qualiguard
+      ALLOWED_ORIGINS: http://localhost:${WEB_PORT:-5173},http://127.0.0.1:${WEB_PORT:-5173}
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      BUSINESS_TIMEZONE: ${BUSINESS_TIMEZONE:-Asia/Kolkata}
+      WORKSPACE_DAILY_LIMIT: ${WORKSPACE_DAILY_LIMIT:-50}
+      MCP_URL: http://mcp:8001/mcp
+      MCP_SIGNING_KEY: ${MCP_SIGNING_KEY:-local-only-signing-key-0123456789abcdef}
+      # "fake" is a labelled test model. For Gemini, set all three values in .env.
+      MODEL_PROVIDER: ${MODEL_PROVIDER:-fake}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      FAKE_MODEL_DELAY_SECONDS: ${FAKE_MODEL_DELAY_SECONDS:-0.7}
+      VISITOR_DAILY_RUNS: ${VISITOR_DAILY_RUNS:-50}
+      GLOBAL_DAILY_RUNS: ${GLOBAL_DAILY_RUNS:-200}
+      GLOBAL_DAILY_MODEL_CALLS: ${GLOBAL_DAILY_MODEL_CALLS:-1600}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    # Not dependent on mcp: the API must start, and explain itself, without it.
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  web:
+    build: { context: ./frontend, target: dev }
+    environment:
+      API_PROXY_TARGET: http://api:8000
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:5173"
+    depends_on:
+      api: { condition: service_healthy }
+      mcp: { condition: service_healthy }
+    healthcheck:
+      # Goes through the proxy, so it proves the page server and the API path.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/api/health/live"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:

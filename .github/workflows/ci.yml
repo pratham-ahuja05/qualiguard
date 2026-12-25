@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# No secrets are used. Every credential here is a local-only default.
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint and test against real PostgreSQL
+        run: docker compose -f docker-compose.test.yml run --build --rm tests
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Type-check and build
+        run: docker build --target build frontend
+
+  restart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Approvals and a killed investigation survive restarts
+        run: python3 scripts/verify_restart.py
