@@ -1,0 +1,21 @@
+# Private build contract and local secrets
+BUILD_INSTRUCTIONS.md
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local output
+/artifacts/
+.DS_Store

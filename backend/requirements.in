@@ -1,0 +1,13 @@
+# Direct runtime dependencies. Regenerate requirements.txt after editing (see README).
+alembic
+argon2-cffi
+fastapi
+psycopg[binary]
+pydantic-settings
+sqlalchemy
+tzdata
+uvicorn
+google-genai
+httpx2
+mcp
+pyjwt
