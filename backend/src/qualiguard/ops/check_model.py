@@ -18,7 +18,8 @@ from qualiguard.domain.intent import Intent
 
 
 def list_models(api_key: str) -> None:
-    for model in genai.Client(api_key=api_key).models.list():
+    client = genai.Client(api_key=api_key)  # keep a reference: it closes when collected
+    for model in client.models.list():
         if "generateContent" in (model.supported_actions or []):
             print((model.name or "").removeprefix("models/"))
 

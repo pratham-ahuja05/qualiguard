@@ -10,6 +10,7 @@ import pytest
 from qualiguard.agent.gemini import GeminiModel
 from qualiguard.agent.model import Conversation, ModelError, ToolOutcome, ToolSpec
 from qualiguard.domain.intent import Intent
+from qualiguard.ops.check_model import list_models
 
 SCHEMA = {"type": "object", "properties": {"record_numbers": {"type": "array",
                                                               "items": {"type": "string"}}}}
@@ -24,6 +25,13 @@ def stand_in():
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             received.append((self.path, dict(self.headers), body))
+            self._reply()
+
+        def do_GET(self):
+            received.append((self.path, dict(self.headers), None))
+            self._reply()
+
+        def _reply(self):
             status, payload = replies.pop(0)
             data = json.dumps(payload).encode()
             self.send_response(status)
@@ -117,3 +125,14 @@ def test_blocked_and_unreachable(stand_in):
     with pytest.raises(ModelError) as failure:
         asyncio.run(model("http://127.0.0.1:9").generate(conversation()))
     assert failure.value.code == "model_unavailable"
+
+
+def test_operator_can_list_usable_models(stand_in, monkeypatch, capsys):
+    url, replies, _ = stand_in
+    monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", url)
+    replies.append((200, {"models": [
+        {"name": "models/chat-model", "supportedGenerationMethods": ["generateContent"]},
+        {"name": "models/embedding-model", "supportedGenerationMethods": ["embedContent"]},
+    ]}))
+    list_models("test-key")
+    assert capsys.readouterr().out.split() == ["chat-model"]
