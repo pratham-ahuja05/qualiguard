@@ -98,6 +98,7 @@ class ApiSettings(ServiceSettings):
     run_total_seconds: float = 120
     run_max_tokens: int = 150_000
     model_call_seconds: float = 45
+    model_retry_waits: tuple[float, ...] = (2, 6)  # seconds before each retry
     model_max_output_tokens: int = 8192
 
     visitor_daily_runs: int = 5

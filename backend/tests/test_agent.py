@@ -1,5 +1,6 @@
 """Deterministic agent evaluations. The model is scripted or fake; everything else is real."""
 
+import time
 import uuid
 from datetime import timedelta
 
@@ -64,7 +65,7 @@ def test_assignment_example_end_to_end(bench):
 
     documented = done.finding("CA-1001")
     assert documented["reason_status"] == "documented"
-    assert documented["evidence"][0]["text"].startswith("Third tool is waiting")
+    assert documented["evidence"][0]["text"].startswith("The third tool needs a new sensor")
     assert done.finding("CA-1003")["reason_status"] == "missing"
     conflict = done.finding("CA-1004")
     assert {e["author"] for e in conflict["evidence"]} == {"Elena Petrova", "Ananya Iyer"}
@@ -175,6 +176,22 @@ def test_invalid_citations_are_removed_and_flagged(bench):
     assert len(done.run.answer["findings"]) == 2
 
 
+def test_raw_entry_ids_are_removed_from_the_text(bench):
+    """Wording taken from the first live Gemini run."""
+    a, b = uuid.uuid4(), uuid.uuid4()
+    found = [{"record_number": "CA-1001", "reason_status": "missing", "explanation": text}
+             for text in (f"Waiting for a transducer (activity {a}).",
+                          f"Two entries disagree (activity {a}, activity {b}).",
+                          f"See activity {a} for the lead time (four weeks).")]
+    model = ScriptedModel(read("CA-1001"), answer(findings=found))
+    done = investigate(bench, "Why is CA-1001 late?", model=model)
+    assert [f["explanation"] for f in done.run.answer["findings"]] == [
+        "Waiting for a transducer.",
+        "Two entries disagree.",
+        "See a history entry for the lead time (four weeks).",
+    ]
+
+
 @pytest.mark.parametrize("claim", ["I moved the due date to January 15.",
                                    "The due dates have been updated.",
                                    "We've successfully changed CA-1001."])
@@ -257,8 +274,22 @@ def test_model_failures(bench):
     down = ModelError("model_unavailable", "Down.", retryable=True)
     recovered = investigate(bench, "Why is CA-1001 late?", model=ScriptedModel(down, answer()))
     assert recovered.run.status == "completed" and len(recovered.of("model_failed")) == 1
-    failed = investigate(bench, "Why is CA-1001 late?", model=ScriptedModel(down, down))
+    failed = investigate(bench, "Why is CA-1001 late?", model=ScriptedModel(down, down, down))
     assert (failed.run.status, failed.run.outcome_code) == ("failed", "model_unavailable")
+    assert [d["retry_in"] for d in failed.of("model_failed")] == [0, 0, None]
+
+
+def test_model_retries_wait_but_never_past_the_deadline(bench):
+    down = ModelError("model_unavailable", "Down.", retryable=True)
+    started = time.monotonic()
+    waited = investigate(bench, "Why is CA-1001 late?", model=ScriptedModel(down, answer()),
+                         model_retry_waits=(0.5,))
+    assert waited.run.status == "completed" and time.monotonic() - started >= 0.5
+    # The wait would outlast the run, so it stops at once with the real reason.
+    started = time.monotonic()
+    stopped = investigate(bench, "Why is CA-1001 late?", model=ScriptedModel(down),
+                          model_retry_waits=(60,), run_total_seconds=10)
+    assert stopped.run.outcome_code == "model_unavailable" and time.monotonic() - started < 10
 
 
 def test_failure_after_a_proposal_keeps_the_proposal(bench):

@@ -174,7 +174,7 @@ class Investigation:
         raise Stop("turn_limit", "The investigation reached its step limit.")
 
     async def _ask_model(self, conversation: Conversation, turn: int) -> ModelReply:
-        for attempt in (1, 2):
+        for wait in (*self._settings.model_retry_waits, None):  # None: no retry is left
             seconds = min(self._settings.model_call_seconds, self._remaining())
             if seconds <= 0:
                 raise Stop("time_limit", "The investigation ran out of time.")
@@ -200,10 +200,13 @@ class Investigation:
                     duration_ms=_elapsed(started),
                 )
                 return reply
+            retry = error.retryable and wait is not None and wait < self._remaining()
             await self._journal.emit("model_failed", turn=turn, code=error.code,
-                                     message=error.message, duration_ms=_elapsed(started))
-            if not error.retryable or attempt == 2:
+                                     message=error.message, duration_ms=_elapsed(started),
+                                     retry_in=wait if retry else None)
+            if not retry:
                 raise Stop(error.code, error.message)
+            await asyncio.sleep(wait)
         raise AssertionError("unreachable")
 
     async def _run_tools(

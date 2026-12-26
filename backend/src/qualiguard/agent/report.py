@@ -26,6 +26,14 @@ _CLAIMS_APPLIED = re.compile(
     re.I,
 )
 
+# Models repeat entry IDs in their prose. The linked sources already show them properly.
+_ENTRY_ID = (r"(?:\b(?:activity|entry|note)(?:[ _]id)?:?\s+)?"
+             r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b")
+_BRACKETED_IDS = re.compile(
+    rf"\s*[(\[]\s*{_ENTRY_ID}(?:\s*(?:,|;|and)\s*{_ENTRY_ID})*\s*[)\]]", re.I
+)
+_BARE_ID = re.compile(_ENTRY_ID, re.I)
+
 
 class ModelFinding(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -78,6 +86,10 @@ def parse_answer(text: str) -> ModelAnswer | None:
         return None
 
 
+def _readable(text: str) -> str:
+    return _BARE_ID.sub("a history entry", _BRACKETED_IDS.sub("", text))
+
+
 def build_report(answer: ModelAnswer | None, seen: Observations, intent: Intent) -> dict[str, Any]:
     notices: list[str] = []
     findings = []
@@ -88,7 +100,9 @@ def build_report(answer: ModelAnswer | None, seen: Observations, intent: Intent)
             continue
         findings.append(_check_finding(finding, seen))
 
-    summary = answer.summary if answer else "The investigation ended without a usable answer."
+    summary = "The investigation ended without a usable answer."
+    if answer:
+        summary = _readable(answer.summary)
     if intent.kind == "change" and _CLAIMS_APPLIED.search(summary):
         summary = "The matching records were reviewed."
         notices.append("The model's summary was replaced because it described a change as done.")
@@ -160,7 +174,7 @@ def _check_finding(finding: ModelFinding, seen: Observations) -> dict[str, Any]:
         "title": record.title,
         "due_date": record.due_date.isoformat(),
         "reason_status": finding.reason_status,
-        "explanation": finding.explanation,
+        "explanation": _readable(finding.explanation),
         "flags": flags,
         "evidence": [entry.model_dump(mode="json") for entry in evidence],
     }

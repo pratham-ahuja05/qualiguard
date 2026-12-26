@@ -48,6 +48,7 @@ def api_settings(**overrides) -> ApiSettings:
         "mcp_signing_key": SIGNING_KEY,
         "mcp_ready_seconds": 20,
         "model_provider": "fake",
+        "model_retry_waits": (0, 0),
         "visitor_daily_runs": 1000,
         "global_daily_runs": 100_000,
         "global_daily_model_calls": 100_000,

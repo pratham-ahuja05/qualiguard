@@ -147,7 +147,8 @@ function Answer({ summary, findings, notices, onEvidence }: {
               {finding.evidence.map((entry) => (
                 <button key={entry.activity_id} onClick={() => onEvidence(entry)}
                   className="mr-3 text-blue-800 underline">
-                  Source found: {entry.author}, {formatDate(entry.occurred_at.slice(0, 10))}
+                  {finding.reason_status === "missing" ? "Entry checked" : "Source found"}:{" "}
+                  {entry.author}, {formatDate(entry.occurred_at.slice(0, 10))}
                 </button>
               ))}
             </li>

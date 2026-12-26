@@ -67,7 +67,12 @@ export function toSteps(events: RunEvent[]): Step[] {
         break;
       case "model_failed":
         steps.set(`model-${seq}`, {
-          key: `model-${seq}`, state: "failed", title: "AI model", detail: text(data.message),
+          key: `model-${seq}`,
+          state: typeof data.retry_in === "number" ? "warning" : "failed",
+          title: "AI model",
+          detail: typeof data.retry_in === "number"
+            ? `${text(data.message)} Trying again in ${data.retry_in} s.`
+            : text(data.message),
         });
         break;
       case "tool_refused":
