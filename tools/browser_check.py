@@ -50,7 +50,7 @@ def main() -> None:
 
         page.get_by_role("button", name=re.compile("Source found: Tom Haldane")).first.click()
         drawer = page.get_by_role("dialog")
-        expect(drawer).to_contain_text("replacement transducer")
+        expect(drawer).to_contain_text("needs a new sensor")
         page.screenshot(path=SHOTS / "2-evidence.png")
         drawer.get_by_role("button", name="Close").click()
 
@@ -112,7 +112,7 @@ def main() -> None:
         page.set_viewport_size({"width": 1360, "height": 1000})
         page.get_by_role("button", name="Records", exact=True).click()
         page.get_by_role("button", name="CA-1005").click()
-        expect(page.get_by_text("Extended: first parameter trial")).to_be_visible()
+        expect(page.get_by_text("Extended: the first test of the new settings failed")).to_be_visible()
         page.get_by_role("button", name="Sign out").click()
         expect(page.get_by_role("button", name="Sign in")).to_be_visible()
         assert not problems, problems

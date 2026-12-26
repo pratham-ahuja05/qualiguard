@@ -46,25 +46,25 @@ SCENARIOS = {
     "extend": Scenario(
         "Move an overdue due date to January 15",
         "CA-1001",
-        "The replacement transducer has a four-week lead time.",
+        "The new sensor will take four weeks to arrive.",
         (_extend,),
     ),
     "critical": Scenario(
         "Extend a critical action a fourth time",
         "CA-1005",
-        "Robot program release is waiting for customer sign-off.",
+        "The customer has not approved the new welding settings yet.",
         (_extend,),
     ),
     "close": Scenario(
         "Close an action with verified evidence",
         "CA-1009",
-        "Thirty consecutive cartons were checked with no mismatch.",
+        "Thirty boxes in a row were checked, and all labels were right.",
         (lambda record, today: RequestedChange(status="closed"),),
     ),
     "competing": Scenario(
         "Two competing proposals for one record",
         "CA-1002",
-        "Bracket machining is blocked by the press overhaul.",
+        "The sensor bracket cannot be made while the workshop is closed.",
         (
             _extend,
             lambda record, today: RequestedChange(

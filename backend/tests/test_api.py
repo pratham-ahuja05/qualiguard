@@ -125,7 +125,7 @@ def test_full_review_flow_over_http(browser):
     assert (opposite.status_code, opposite.json()["error"]["code"]) == (409, "already_decided")
     detail = browser.get(f"/api/proposals/{proposal_id}").json()
     assert detail["current"]["version"] == 2
-    assert detail["evidence"][0]["body"].startswith("Third tool is waiting")
+    assert detail["evidence"][0]["body"].startswith("The third tool needs a new sensor")
 
 
 def test_stale_and_blocked_map_to_clear_errors(browser):
