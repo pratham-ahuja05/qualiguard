@@ -5,7 +5,8 @@ check" is `scripts/browser-check.ps1`.
 
 ## Phase 2
 
-Agent tests use the labelled test model or a scripted model. **No live AI model has been run.**
+Agent tests use the labelled test model or a scripted model. Live results are listed
+separately.
 
 | Requirement | Evidence | Result |
 |---|---|---|
@@ -22,6 +23,7 @@ Agent tests use the labelled test model or a scripted model. **No live AI model 
 | Lost response after the proposal was saved | `test_lost_response_after_commit_is_reconciled_with_the_same_key` | Passed |
 | Unknown outcome is shown | `test_unknown_outcome_is_shown_and_not_repeated` | Passed |
 | Tool timeout and partial failure | `test_slow_read_is_retried_once`, `test_read_that_keeps_failing_gives_a_flagged_partial_answer`, `test_one_refused_proposal_does_not_stop_the_others` | Passed |
+| Model overload: waits, then retries within the time limit | `test_model_failures`, `test_model_retries_wait_but_never_past_the_deadline` | Passed |
 | Turn, call, token and time limits | `test_limits_stop_the_run`, `test_tool_call_limit` | Passed |
 | SSE disconnect, replay and polling | `test_dropped_stream_resumes_without_restarting_the_run`, browser check | Passed |
 | Quota races | `test_global_quota_holds_when_visitors_race`, `test_visitor_quota_and_active_run_limit` | Passed |
@@ -30,7 +32,8 @@ Agent tests use the labelled test model or a scripted model. **No live AI model 
 | Browser: approve one, reject another, conflict view, reload | Browser check | Passed |
 | No credentials in events, logs or browser files | `test_events_hold_no_prompts_or_credentials`, plus a manual scan | Passed |
 | Gemini adapter | `test_gemini.py`, against a local stand-in server | Passed, **stand-in only** |
-| Live Gemini smoke test | `python -m qualiguard.ops.check_model smoke` | **Outstanding**: no key configured |
+| Live smoke test | `python -m qualiguard.ops.check_model smoke` | Passed with `gemini-3.5-flash-lite`. `gemini-3.8-flash` was unavailable (HTTP 5xx) |
+| Live assignment example | Run by the author in the browser, once | Passed with `gemini-3.5-flash-lite` |
 | CI | `.github/workflows/ci.yml` | **Not run**: nothing has been pushed |
 
 ## Phase 1

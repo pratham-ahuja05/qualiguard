@@ -1,0 +1,13 @@
+# Overrides for scripts/browser-check.ps1: no published ports, always the test model.
+services:
+  api:
+    ports: !reset []
+    environment:
+      ALLOWED_ORIGINS: http://localhost:5173
+      MODEL_PROVIDER: fake
+      GEMINI_API_KEY: ""
+      VISITOR_DAILY_RUNS: "50"
+      GLOBAL_DAILY_RUNS: "200"
+      GLOBAL_DAILY_MODEL_CALLS: "1600"
+  web:
+    ports: !reset []

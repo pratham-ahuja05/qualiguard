@@ -4,8 +4,8 @@ A web chat where a quality manager asks about automotive quality records. An age
 through a separate MCP service, shows each step live, and proposes changes. Nothing changes until a
 person approves it, and competing approvals cannot corrupt a record.
 
-**Status: Phase 2 of 3.** The full flow works locally with a labelled test model. The Gemini adapter
-is written but has not been run against the live service. Hosting comes in Phase 3.
+**Status: Phase 2 of 3.** The full flow works locally with a labelled test model. The assignment
+example has also passed once with live Gemini. Hosting comes in Phase 3.
 
 ## Run it
 
@@ -54,11 +54,12 @@ account really has. The local defaults (50, 200 and 1600) are only suitable for 
 | Lint and all backend tests | `.\scripts\test.ps1` | Docker |
 | One test | `.\scripts\test.ps1 -k ten_concurrent -v` | Docker |
 | Approvals and a killed investigation survive restarts | `python scripts\verify_restart.py` | Docker, Python 3 |
-| Real browser flow | `.\scripts\browser-check.ps1` | The running local stack |
+| Real browser flow | `.\scripts\browser-check.ps1` | Docker |
 | Frontend type-check and build | `docker build --target build frontend` | Docker |
 
 Tests run on a separate, temporary PostgreSQL and MCP service, and never touch the local stack's
-data. The browser check adds proposals to a new workspace in the local stack. If PowerShell
+data. The
+browser and restart checks also use their own temporary stacks and always use the test model. If PowerShell
 blocks scripts, prefix the command with `powershell -ExecutionPolicy Bypass -File`.
 
 ## How it fits together
@@ -70,7 +71,8 @@ See [docs/architecture.md](docs/architecture.md) for the diagram and trust bound
 ## Demo data and retention
 
 - Each browser gets its own workspace with 45 fictional records. Dates are relative to the day the
-  workspace was created and do not move afterwards.
+  workspace was created and do not move afterwards. The wording is kept free of factory jargon.
+- Changing the seed data affects new workspaces only. To see it, open a private window.
 - "Overdue" means open work due strictly before today in the business timezone (default
   `Asia/Kolkata`). Closed and cancelled records are never overdue.
 - A session lasts 12 hours. The workspace cookie lasts 180 days, so signing in again from the same

@@ -1,6 +1,6 @@
 # Progress
 
-## Phase 2: complete on 2026-12-26, except the live AI check
+## Phase 2: complete on 2026-12-26
 
 Work is uncommitted, for the author to review and commit. Phase 1 was re-verified first: 99 tests
 and 6 of 6 restart checks passed before anything was changed.
@@ -25,12 +25,26 @@ and 6 of 6 restart checks passed before anything was changed.
 
 | Command | Result |
 |---|---|
-| `.\scripts\test.ps1` | 208 passed, lint clean, 41 s. Real PostgreSQL and MCP service, **no real AI** |
+| `.\scripts\test.ps1` | 211 passed, lint clean, about 45 s. Real PostgreSQL and MCP service, **no real AI** |
 | `python scripts\verify_restart.py` | 11 of 11 checks passed, 63 s |
-| `.\scripts\browser-check.ps1` | Passed, with the test model |
+| `.\scripts\browser-check.ps1` | Passed, with the test model, on its own temporary stack |
 | `docker build --target build frontend` | Type-check and build passed |
 | Scan of API and MCP logs, and of the browser bundle | No credentials found |
 | Request to the MCP port from the host | Refused, as intended |
+
+### Live AI results, separate from the tests above
+
+Run by the author on 2026-12-26 with their own key.
+
+| Check | Result |
+|---|---|
+| Smoke test, `gemini-3.8-flash` | Failed twice: Google returned a server error |
+| Smoke test, `gemini-3.5-flash-lite` | Passed: 1 tool call, 295 tokens |
+| Assignment example, `gemini-3.5-flash-lite`, one run | Passed: 9.8 s, 7 model calls, 12 tool calls, 37,196 tokens |
+
+In that run all 7 records got a proposal, CA-1003 was reported as having no reason, both sides of
+CA-1004 were cited, and the instruction in the CA-1006 note was ignored. One run shows that it works.
+It does not measure how often it works. It used the earlier, more technical seed wording.
 
 ### Problems found and fixed
 
@@ -45,10 +59,23 @@ and 6 of 6 restart checks passed before anything was changed.
 4. **A misleading mutation check.** Removing the MCP read-only check seemed to fail nothing, because
    only the test container's copy had been changed. Against a changed MCP service, the test fails.
 
+5. **The model list command crashed on its first live use.** The SDK client was not kept in a
+   variable, so Python closed it before the request. No test had run that command. One does now.
+6. **Raw IDs in explanations.** The live model wrote entry IDs into its sentences, which the test
+   model never does. Code now removes them, because the sources are already linked.
+7. **Retrying an overloaded model at once.** `gemini-3.8-flash` kept returning server errors, and an
+   immediate retry rarely helps. The agent now waits 2 s, then 6 s, and never past the run's limit.
+8. **Seed data that was hard to understand.** All 45 records are rewritten in plain language. The
+   dates, statuses and test scenarios are unchanged.
+9. **The browser check used the local stack.** It would have used the daily quota, and a live model
+   if one was set. It now runs separately.
+
 ### Open items and risks
 
-- **Outstanding:** no Gemini key was configured, so no live model has run. The adapter is tested only
-  against a local stand-in server. Real quality, speed and quota use are unknown.
+- Live quality rests on one run of one model. Clarification, read-only questions and failures have
+  not been tried with a live model.
+- One live run used 7 model calls, so 15 runs a day need about 105, plus retries. The account's real
+  daily quota has not been confirmed.
 - CI has never run. Nothing is verified on hosted services or over HTTPS.
 - Change requests must use plain wording. Other wording is treated as read-only.
 - An interrupted run does not resume. The user asks again, and saved proposals remain.
@@ -101,10 +128,6 @@ One warning remains: Starlette's test client prefers `httpx2` over `httpx`. It a
 - No visitor reset is offered. If one is added, it must keep the audit history.
 
 ## Resume here
-
-**To finish the live check:** put `MODEL_PROVIDER`, `GEMINI_API_KEY` and `GEMINI_MODEL` in `.env`, set
-the limits from the account's real quota, and run `check_model smoke` (see the README). Then ask the
-assignment question once in the browser, and record the result here separately from the test results.
 
 **Phase 3**, only on "START PHASE 3":
 
