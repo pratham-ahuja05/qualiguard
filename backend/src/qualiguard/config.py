@@ -106,6 +106,12 @@ class ApiSettings(ServiceSettings):
     global_daily_model_calls: int = 120
     max_active_runs: int = 3
 
+    # The Reliability Lab uses no AI, but each experiment writes a few rows.
+    lab_visitor_daily: int = 10
+    lab_global_daily: int = 60
+    lab_ready_seconds: float = 75  # below the host's 120 s limit for one request
+    lab_reply_seconds: float = 3
+
     @model_validator(mode="after")
     def check_model_provider(self) -> Self:
         if self.model_provider == "gemini" and not (self.gemini_api_key and self.gemini_model):

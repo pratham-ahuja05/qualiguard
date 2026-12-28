@@ -66,6 +66,13 @@ def list_records(
     return session.scalars(page.limit(limit).offset(offset)).all(), total
 
 
+def list_owners(session: Session, workspace_id: uuid.UUID) -> Sequence[str]:
+    return session.scalars(
+        select(TeamMember.name).where(TeamMember.workspace_id == workspace_id)
+        .order_by(TeamMember.name)
+    ).all()
+
+
 def get_records_by_number(
     session: Session, workspace_id: uuid.UUID, numbers: Sequence[str]
 ) -> Sequence[QualityRecord]:

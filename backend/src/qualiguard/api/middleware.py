@@ -1,12 +1,23 @@
-"""Plain ASGI middleware. It never buffers bodies, so Phase 2 streaming will work."""
+"""Plain ASGI middleware. It never buffers bodies, so event streams work."""
 
 import json
 import uuid
 
 from starlette.datastructures import Headers, MutableHeaders
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
+class HostGuardMiddleware(TrustedHostMiddleware):
+    """Checks Host everywhere except health, which hosts may probe by an internal name."""
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"].startswith("/api/health/"):
+            await self.app(scope, receive, send)
+        else:
+            await super().__call__(scope, receive, send)
 
 
 class RequestGuardMiddleware:

@@ -9,19 +9,19 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
-from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from qualiguard.agent.fake import FakeModel
 from qualiguard.agent.gemini import GeminiModel
 from qualiguard.agent.model import Model
 from qualiguard.agent.runner import AgentRunner
 from qualiguard.api.deps import AppContext
-from qualiguard.api.middleware import RequestGuardMiddleware, error_body
-from qualiguard.api.routes import auth, health, proposals, records, runs
+from qualiguard.api.middleware import HostGuardMiddleware, RequestGuardMiddleware, error_body
+from qualiguard.api.routes import audit, auth, health, lab, proposals, records, runs
 from qualiguard.clock import Clock
 from qualiguard.config import ApiSettings
 from qualiguard.db import make_engine, make_session_factory
 from qualiguard.errors import AppError
+from qualiguard.lab.experiments import Lab
 
 logger = logging.getLogger("qualiguard")
 
@@ -66,17 +66,18 @@ def create_app(
         sessions=sessions,
         clock=clock,
         runner=runner,
+        lab=Lab(settings, sessions, clock),
         fixture_sessions=make_session_factory(fixture_engine) if fixture_engine else None,
     )
 
-    for module in (health, auth, records, proposals, runs):
+    for module in (health, auth, records, proposals, runs, audit, lab):
         app.include_router(module.router)
     if fixture_engine is not None:
         from qualiguard.api.routes import dev_fixtures
 
         app.include_router(dev_fixtures.router)
 
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.hosts)
+    app.add_middleware(HostGuardMiddleware, allowed_hosts=settings.hosts)
     app.add_middleware(RequestGuardMiddleware, allowed_origins=settings.origins)
     _add_error_handlers(app)
     return app

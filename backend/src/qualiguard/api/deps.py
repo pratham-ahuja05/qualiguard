@@ -11,6 +11,7 @@ from qualiguard.clock import Clock
 from qualiguard.config import ApiSettings
 from qualiguard.db import SessionFactory
 from qualiguard.errors import AuthenticationError, ForbiddenError
+from qualiguard.lab.experiments import Lab
 from qualiguard.services.audit import Actor
 from qualiguard.services.auth import Identity, authenticate, csrf_token_for
 
@@ -21,6 +22,7 @@ class AppContext:
     sessions: SessionFactory
     clock: Clock
     runner: AgentRunner
+    lab: Lab
     fixture_sessions: SessionFactory | None = None
 
 

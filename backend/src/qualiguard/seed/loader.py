@@ -1,6 +1,7 @@
 """Turns the catalogue into rows, with dates relative to the seed date."""
 
 import uuid
+from collections.abc import Sequence
 from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -13,11 +14,15 @@ from qualiguard.seed.catalogue import RECORDS, TEAM, Extension, Note, SeedRecord
 
 
 def seed_workspace(
-    session: Session, workspace_id: uuid.UUID, seed_date: date, timezone: ZoneInfo
+    session: Session,
+    workspace_id: uuid.UUID,
+    seed_date: date,
+    timezone: ZoneInfo,
+    catalogue: Sequence[SeedRecord] = RECORDS,
 ) -> int:
     records: list[dict[str, Any]] = []
     activities: list[dict[str, Any]] = []
-    for seed in RECORDS:
+    for seed in catalogue:
         record_id = uuid.uuid4()
         history = _history(seed, seed_date, timezone)
         records.append(

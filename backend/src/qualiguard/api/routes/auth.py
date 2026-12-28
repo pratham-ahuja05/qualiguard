@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Request, Response
 
 from qualiguard.api.deps import AppContext, Context, CurrentUser, VerifiedActor
@@ -6,6 +8,7 @@ from qualiguard.services import auth
 from qualiguard.services.auth import Identity
 from qualiguard.services.limits import throttle_login
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
@@ -14,6 +17,7 @@ def login(
     body: LoginRequest, request: Request, response: Response, context: Context
 ) -> SessionView:
     settings = context.settings
+    _log_proxy_hops(request)
     throttle_login(
         context.sessions,
         client_address(request, settings.trusted_proxy_hops),
@@ -36,6 +40,13 @@ def login(
     _set_cookie(response, context, settings.visitor_cookie, result.visitor_token,
                 max_age=settings.visitor_days * 86400)
     return _view(result.identity, result.session_token, context)
+
+
+def _log_proxy_hops(request: Request) -> None:
+    """Shows an operator what TRUSTED_PROXY_HOPS should be, without logging any address."""
+    count = len(request.headers.get("x-forwarded-for", "").split(",")) \
+        if "x-forwarded-for" in request.headers else 0
+    logger.info("Login request passed through %d forwarded address entries", count)
 
 
 def client_address(request: Request, proxy_hops: int) -> str:

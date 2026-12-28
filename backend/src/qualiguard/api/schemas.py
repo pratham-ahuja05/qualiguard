@@ -51,6 +51,7 @@ class RecordView(View):
 class RecordPage(BaseModel):
     items: list[RecordView]
     total: int
+    owners: list[str]  # every possible owner, for the filter
 
 
 class ActivityView(View):
@@ -92,9 +93,17 @@ class AuditEventView(View):
     id: int
     occurred_at: datetime
     event_type: str
+    actor_type: str
     db_role: str
+    run_id: uuid.UUID | None
+    tool_call_id: str | None
+    proposal_id: uuid.UUID | None
     correlation_id: uuid.UUID
     data: dict[str, Any]
+
+
+class AuditEntry(AuditEventView):
+    record_number: str | None
 
 
 class ProposalDetail(BaseModel):
@@ -161,3 +170,34 @@ class UsageView(BaseModel):
     runs_used: int
     runs_limit: int
     demo_available: bool
+
+
+class RecordChange(BaseModel):
+    record_number: str
+    kind: str
+    author: str
+    occurred_at: datetime
+    old_value: str | None
+    new_value: str | None
+
+
+class RunAudit(BaseModel):
+    run: RunView
+    events: list[RunEventView]
+    proposals: list[ProposalView]
+    audit: list[AuditEntry]
+    changes: list[RecordChange]
+
+
+class LabRunView(View):
+    id: uuid.UUID
+    experiment: str
+    passed: bool
+    result: dict[str, Any]
+    created_at: datetime
+
+
+class LabOverview(BaseModel):
+    runs: list[LabRunView]
+    used: int
+    limit: int

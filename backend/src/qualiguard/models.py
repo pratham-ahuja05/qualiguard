@@ -181,6 +181,17 @@ class AuditEvent(Base):
     data: Mapped[dict[str, Any]] = generated()
 
 
+class LabRun(Base):
+    __tablename__ = "lab_runs"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, server_default=FetchedValue())
+    workspace_id: Mapped[uuid.UUID]
+    lab_workspace_id: Mapped[uuid.UUID]
+    experiment: Mapped[str]
+    passed: Mapped[bool]
+    result: Mapped[dict[str, Any]]
+    created_at: Mapped[datetime] = generated()
+
+
 class UsageCounter(Base):
     __tablename__ = "usage_counters"
     scope: Mapped[str] = mapped_column(primary_key=True)

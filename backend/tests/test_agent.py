@@ -1,8 +1,11 @@
 """Deterministic agent evaluations. The model is scripted or fake; everything else is real."""
 
+import asyncio
+import threading
 import time
 import uuid
 from datetime import timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 from sqlalchemy import text
@@ -18,6 +21,7 @@ from agent_harness import (
     read,
 )
 from qualiguard.agent.model import ModelError, ModelReply
+from qualiguard.agent.toolbox import ToolsUnavailable, wait_until_ready
 from qualiguard.clock import Clock
 from qualiguard.services import runs
 from test_decisions import decide
@@ -244,7 +248,7 @@ def test_read_that_keeps_failing_gives_a_flagged_partial_answer(bench):
     done = investigate(bench, "Why is CA-1001 late?",
                        transport=FaultyTransport("search_activity", ["refuse", "refuse"]))
     assert done.run.status == "completed"
-    assert "Incomplete search: 1 read step failed." in done.notices
+    assert "Incomplete search: 1 read step failed. Ask again" in done.notices
     assert "The history of this record was not read." in done.finding("CA-1001")["flags"]
 
 
@@ -385,3 +389,27 @@ def test_lease_is_long_enough_for_missed_renewals():
     from qualiguard.agent.runner import RENEW_SECONDS
 
     assert timedelta(seconds=RENEW_SECONDS * 3) < runs.LEASE
+
+
+def test_a_hosts_loading_page_does_not_count_as_ready():
+    """Render answers for a sleeping service with its own page."""
+    class LoadingPage(BaseHTTPRequestHandler):
+        def do_GET(self):
+            page = b"<html>Service waking up</html>"
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(page)))
+            self.end_headers()
+            self.wfile.write(page)
+
+        def log_message(self, *args):
+            pass
+
+    async def nothing():
+        return None
+
+    with HTTPServer(("127.0.0.1", 0), LoadingPage) as host:
+        threading.Thread(target=host.serve_forever, daemon=True).start()
+        with pytest.raises(ToolsUnavailable):
+            asyncio.run(wait_until_ready(
+                f"http://127.0.0.1:{host.server_port}/mcp", 0.2, nothing))
+        host.shutdown()

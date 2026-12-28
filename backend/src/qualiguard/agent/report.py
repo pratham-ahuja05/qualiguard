@@ -111,7 +111,8 @@ def build_report(answer: ModelAnswer | None, seen: Observations, intent: Intent)
         notices.append("Incomplete search: more results exist than were read.")
     if seen.failed_reads:
         notices.append(f"Incomplete search: {seen.failed_reads} read "
-                       f"step{'' if seen.failed_reads == 1 else 's'} failed.")
+                       f"step{'' if seen.failed_reads == 1 else 's'} failed. "
+                       "Ask again in a minute for the full answer.")
     notices += [f"No proposal for {number}: {reason}" for number, reason in seen.refused.items()
                 if number not in seen.proposed]
     if intent.kind == "change":

@@ -1,9 +1,14 @@
 """Operator step: create roles, migrate the schema, add the demo user.
 
 Safe to run repeatedly. An advisory lock stops two copies racing each other.
+
+python -m qualiguard.ops.bootstrap                 migrate to the newest schema
+python -m qualiguard.ops.bootstrap downgrade 0002  go back; deletes data the newer schema added
 """
 
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from alembic import command
@@ -19,7 +24,8 @@ ALEMBIC_INI = Path("alembic.ini")
 LOCK_ID = 7_301_001
 
 
-def bootstrap(settings: BootstrapSettings) -> None:
+@contextmanager
+def _owner_transaction(settings: BootstrapSettings) -> Iterator[tuple[Connection, Config]]:
     url = settings.owner_database_url.get_secret_value()
     engine = create_engine(
         url.replace("postgresql://", "postgresql+psycopg://", 1),
@@ -29,12 +35,22 @@ def bootstrap(settings: BootstrapSettings) -> None:
     # One transaction: a failed migration leaves neither roles nor tables behind.
     with engine.begin() as connection:
         connection.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": LOCK_ID})
-        _ensure_role(connection, "qg_app", settings.app_db_password.get_secret_value())
-        _ensure_role(connection, "qg_mcp", settings.mcp_db_password.get_secret_value())
         config = Config(str(ALEMBIC_INI))
         config.attributes["connection"] = connection
+        yield connection, config
+
+
+def bootstrap(settings: BootstrapSettings) -> None:
+    with _owner_transaction(settings) as (connection, config):
+        _ensure_role(connection, "qg_app", settings.app_db_password.get_secret_value())
+        _ensure_role(connection, "qg_mcp", settings.mcp_db_password.get_secret_value())
         command.upgrade(config, "head")
         _ensure_demo_user(connection, settings)
+
+
+def downgrade(settings: BootstrapSettings, revision: str) -> None:
+    with _owner_transaction(settings) as (_, config):
+        command.downgrade(config, revision)
 
 
 def _ensure_role(connection: Connection, role: str, password: str) -> None:
@@ -61,5 +77,12 @@ def _ensure_demo_user(connection: Connection, settings: BootstrapSettings) -> No
 
 
 if __name__ == "__main__":
-    bootstrap(BootstrapSettings())
-    print("Database is migrated and ready.", file=sys.stderr)
+    match sys.argv[1:]:
+        case []:
+            bootstrap(BootstrapSettings())
+            print("Database is migrated and ready.", file=sys.stderr)
+        case ["downgrade", revision]:
+            downgrade(BootstrapSettings(), revision)
+            print(f"Database is back at revision {revision}.", file=sys.stderr)
+        case _:
+            sys.exit(__doc__)

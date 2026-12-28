@@ -35,6 +35,7 @@ def run(sessions, statement, **values):
         "SELECT token_hash FROM sessions",
         "SELECT 1 FROM agent_runs",
         "SELECT 1 FROM run_events",
+        "SELECT 1 FROM lab_runs",
         "CREATE TABLE sneaky (id int)",
     ],
 )
@@ -54,6 +55,8 @@ def test_mcp_role_is_denied(mcp_sessions, statement):
         "UPDATE proposals SET base_version = 99",
         "INSERT INTO proposals (reason) VALUES ('forged')",
         "DELETE FROM proposals",
+        "UPDATE lab_runs SET passed = true",
+        "DELETE FROM lab_runs",
         "UPDATE activities SET body = 'edited'",
         "UPDATE quality_records SET title = 'edited'",
         "UPDATE quality_records SET workspace_id = gen_random_uuid()",

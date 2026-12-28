@@ -192,9 +192,11 @@ async def wait_until_ready(
     async with httpx2.AsyncClient(timeout=10) as http:
         while True:
             try:
-                if (await http.get(url)).status_code == 200:
+                reply = await http.get(url)
+                # A host may answer 200 with its own "starting up" page, so check the body.
+                if reply.status_code == 200 and reply.json() == {"status": "ready"}:
                     return
-            except httpx2.HTTPError:
+            except (httpx2.HTTPError, ValueError):
                 pass
             if time.monotonic() >= deadline:
                 raise ToolsUnavailable("The record service did not start in time.")

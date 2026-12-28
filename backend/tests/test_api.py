@@ -218,3 +218,9 @@ def test_only_hashes_of_tokens_are_stored(browser, app_sessions):
             text("SELECT count(*) FROM sessions WHERE token_hash = :t"), {"t": token}
         ).scalar()
     assert stored == 0
+
+
+def test_unknown_hosts_are_refused_except_for_health_checks(app):
+    client = TestClient(app, headers={"Host": "10.0.0.7:10000"})
+    assert client.get("/api/health/live").status_code == 200
+    assert client.get("/api/auth/session").status_code == 400

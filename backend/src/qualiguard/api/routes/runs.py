@@ -30,7 +30,7 @@ router = APIRouter(prefix="/api", tags=["investigations"])
 
 POLL_SECONDS = 0.3
 HEARTBEAT_SECONDS = 10
-MAX_STREAM_SECONDS = 240  # then the browser reconnects and resumes
+MAX_STREAM_SECONDS = 100  # Vercel ends a proxied request at 120 s; the browser resumes
 
 
 @router.post("/runs", status_code=202)
