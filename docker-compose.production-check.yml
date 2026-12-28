@@ -1,0 +1,116 @@
+# A rehearsal of the hosted setup for scripts/verify_production.py. Not for real use.
+# "edge" stands in for Vercel (app.test) and for Render's proxies (api.test, mcp.test).
+# The services have no route to the internet, so no real provider can be called.
+name: qualiguard-production
+
+x-python: &python
+  build: { context: ./backend }
+  image: qualiguard-production-api
+  networks: [private]
+  volumes: [certs:/certs:ro]
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+
+services:
+  # One throwaway certificate, trusted only inside this rehearsal.
+  certs:
+    image: postgres:17
+    network_mode: none
+    volumes: [certs:/certs]
+    entrypoint:
+      - sh
+      - -c
+      - >
+        test -f /certs/cert.pem || openssl req -x509 -newkey rsa:2048 -nodes -days 2
+        -subj /CN=app.test -addext subjectAltName=DNS:app.test,DNS:api.test,DNS:mcp.test
+        -keyout /certs/key.pem -out /certs/cert.pem
+
+  postgres:
+    image: postgres:17
+    command: >
+      -c ssl=on -c ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem
+      -c ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
+    environment:
+      POSTGRES_PASSWORD: ${ADMIN_PASSWORD:?}
+      OWNER_DB_PASSWORD: ${OWNER_PASSWORD:?}
+    networks: [private]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "qg_owner", "-d", "qualiguard"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    build: { context: ./backend, target: migrate }
+    networks: [private]
+    environment:
+      OWNER_DATABASE_URL: postgresql://qg_owner:${OWNER_PASSWORD}@postgres:5432/qualiguard?sslmode=require
+      APP_DB_PASSWORD: ${APP_PASSWORD:?}
+      MCP_DB_PASSWORD: ${MCP_PASSWORD:?}
+      DEMO_USERNAME: demo
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # The same image and start command as render.yaml.
+  mcp:
+    <<: *python
+    command: uvicorn qualiguard.mcp_service.app:create_app --factory --host 0.0.0.0 --port 10000
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql://qg_mcp:${MCP_PASSWORD}@postgres:5432/qualiguard?sslmode=require
+      MCP_SIGNING_KEY: ${SIGNING_KEY:?}
+      ALLOWED_HOSTS: mcp.test:18443
+
+  api:
+    <<: *python
+    environment:
+      ENVIRONMENT: production
+      PORT: "10000"
+      DATABASE_URL: postgresql://qg_app:${APP_PASSWORD}@postgres:5432/qualiguard?sslmode=require
+      MCP_SIGNING_KEY: ${SIGNING_KEY}
+      MCP_URL: https://mcp.test:18443/mcp
+      ALLOWED_HOSTS: api.test
+      ALLOWED_ORIGINS: https://app.test:18443
+      TRUSTED_PROXY_HOPS: "2"
+      LOGIN_LIMIT_PER_ADDRESS: "6"
+      VISITOR_DAILY_RUNS: "1"
+      MODEL_PROVIDER: gemini
+      GEMINI_API_KEY: ${GEMINI_DUMMY_KEY:?}
+      GEMINI_MODEL: rehearsal-model
+      SSL_CERT_FILE: /certs/cert.pem
+
+  # The files Vercel would serve.
+  static:
+    build: { context: ./frontend, target: build }
+    network_mode: none
+    volumes: [dist:/out]
+    command: cp -r dist/. /out/
+
+  edge:
+    image: caddy:2
+    ports: ["127.0.0.1:18443:18443"]
+    networks:
+      public:
+      private: { aliases: [app.test, api.test, mcp.test] }
+    volumes:
+      - ./Caddyfile.generated:/etc/caddy/Caddyfile:ro
+      - certs:/certs:ro
+      - dist:/srv:ro
+    depends_on:
+      certs: { condition: service_completed_successfully }
+      static: { condition: service_completed_successfully }
+      api: { condition: service_started }
+      mcp: { condition: service_started }
+
+networks:
+  public:
+  private: { internal: true }
+
+volumes:
+  pgdata:
+  certs:
+  dist:
