@@ -47,6 +47,12 @@ def approval_flow() -> str:
         steps = page.get_by_role("list", name="Steps")
 
         page.goto(BASE)
+        # The site serves its own fonts, so a blocked or missing file would only show here.
+        loaded = page.evaluate(
+            "document.fonts.ready.then(() => [...document.fonts]"
+            ".filter((f) => f.status === 'loaded').map((f) => f.family.replaceAll('\"', '')))"
+        )
+        assert {"Barlow", "Barlow Semi Condensed"} <= set(loaded), loaded
         page.screenshot(path=SHOTS / "0-login.png")
         page.get_by_label("Username").fill("demo")
         page.get_by_label("Password").fill("wrong")
@@ -80,6 +86,12 @@ def approval_flow() -> str:
         review = page.get_by_role("article").filter(has_text="Audit trail")
         expect(review.get_by_text("No year was given")).to_be_visible()
         page.screenshot(path=SHOTS / "3-review.png", full_page=True)
+        # A small laptop window, where the question box could cover the answer.
+        page.set_viewport_size({"width": 1360, "height": 640})
+        box = page.locator("form", has=page.get_by_label("Your question")).bounding_box()
+        assert box and box["height"] < 100, box
+        page.screenshot(path=SHOTS / "11-short-window.png")
+        page.set_viewport_size({"width": 1360, "height": 1000})
         review.get_by_role("button", name="Approve").click()
         expect(review.get_by_role("status")).to_contain_text("moved to version 2")
         inbox.get_by_role("button", name="CA-1003").click()

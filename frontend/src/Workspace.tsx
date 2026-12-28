@@ -95,8 +95,8 @@ export function Workspace({ fixturesEnabled }: { fixturesEnabled: boolean }) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
-      <section ref={list} aria-label="Investigations" className="min-w-0 space-y-5">
+    <div className="grid gap-8 lg:grid-cols-[3fr_2fr] lg:gap-12">
+      <section ref={list} aria-label="Investigations" className="min-w-0 space-y-6">
         <PageTitle title="Workspace">
           Ask about your quality records. Nothing changes until you approve it.
         </PageTitle>
@@ -107,11 +107,11 @@ export function Workspace({ fixturesEnabled }: { fixturesEnabled: boolean }) {
           </p>
         )}
         {runs?.length === 0 && (
-          <div className="card space-y-3 p-5 text-sm">
-            <p className="font-semibold text-ink">Try one of these</p>
+          <div className="space-y-2">
+            <p className="text-slate-600">Try one of these</p>
             {EXAMPLES.map((example) => (
               <button key={example} onClick={() => prepare(example)}
-                className="block w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-signal hover:bg-amber-50">{example}</button>
+                className="block w-full border-b border-slate-200 py-3 text-left font-head text-lg font-semibold hover:bg-signal/25">{example}</button>
             ))}
           </div>
         )}
@@ -121,31 +121,33 @@ export function Workspace({ fixturesEnabled }: { fixturesEnabled: boolean }) {
         ))}
         {!runs && !error && <p className="text-sm text-slate-600">Loading…</p>}
         {error && <Notice tone="bad">{error}</Notice>}
-        <form onSubmit={ask} className="card space-y-2 p-4 lg:sticky lg:bottom-4 lg:shadow-lg">
-          <label htmlFor="question" className="text-sm font-semibold text-ink">
+        <form onSubmit={ask} className="space-y-2 border-t-2 border-ink bg-white py-3 lg:sticky lg:bottom-0">
+          <label htmlFor="question" className={answering ? "text-sm font-semibold" : "sr-only"}>
             {answering ? "Your answer" : "Your question"}
           </label>
-          <textarea id="question" ref={input} rows={runs?.length ? 1 : 2} maxLength={2000}
-            placeholder={answering ? "" : "For example: why is CA-1001 late?"} value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }
-            }}
-            className="field w-full resize-y" />
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-stretch gap-2">
+            <textarea id="question" ref={input} rows={1} maxLength={2000} value={question}
+              placeholder={answering ? "" : "Ask about a record, for example: why is CA-1001 late?"}
+              onChange={(event) => setQuestion(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+              className="field field-sizing-content max-h-40 min-w-0 flex-1 resize-none" />
             <button disabled={sending || running || exhausted || !question.trim()}
               className="btn-primary">
               {running ? "Investigating…" : sending ? "Sending…" : "Ask"}
             </button>
-            <span className="text-sm text-slate-600">
+          </div>
+          {(exhausted || runs?.length === 0) && (
+            <p className="text-sm text-slate-600">
               {exhausted
                 ? "Today's investigations are used up. Records and approvals still work."
                 : "Each question stands alone, so name the records you mean."}
-            </span>
-          </div>
+            </p>
+          )}
         </form>
       </section>
 
@@ -178,13 +180,13 @@ function EvidenceDrawer({ entry, onClose }: { entry: Evidence; onClose: () => vo
   useEffect(() => { dialog.current?.showModal(); }, []);
   return (
     <dialog ref={dialog} onClose={onClose} aria-labelledby="evidence-title"
-      className="mr-0 ml-auto h-full max-h-full w-full max-w-md space-y-4 bg-white p-6 text-slate-900 backdrop:bg-slate-900/40">
-      <h2 id="evidence-title" className="text-lg font-semibold">Source found</h2>
+      className="mr-0 ml-auto h-full max-h-full w-full max-w-md space-y-4 bg-white p-8 text-ink backdrop:bg-ink/50">
+      <h2 id="evidence-title" className="text-2xl font-semibold">Source found</h2>
       <p className="text-sm text-slate-600">
-        {humanise(entry.kind)} on <span className="font-mono">{entry.record_number}</span> by{" "}
+        {humanise(entry.kind)} on {entry.record_number} by{" "}
         {entry.author}, {formatTime(entry.occurred_at)}
       </p>
-      <blockquote className="rounded-r-lg border-l-4 border-signal bg-amber-50 p-4">{entry.text}</blockquote>
+      <blockquote className="bg-signal/25 p-4 text-lg">{entry.text}</blockquote>
       <p className="text-sm text-slate-600">
         This entry exists in the record's history. That does not prove it is the real cause.
       </p>

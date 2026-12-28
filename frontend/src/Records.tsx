@@ -47,7 +47,7 @@ export function Records() {
   return (
     <div className="space-y-5">
       <PageTitle title="Records">Search the quality records and read their history.</PageTitle>
-      <div className="card grid grid-cols-2 items-end gap-3 p-4 text-sm sm:grid-cols-3 lg:grid-cols-7">
+      <div className="grid grid-cols-2 items-end gap-3 border-y border-ink py-4 text-sm sm:grid-cols-3 lg:grid-cols-7">
         <label className={`${label} col-span-2`}>
           Search{" "}
           <input type="search" value={filters.search} maxLength={100}
@@ -116,13 +116,13 @@ export function Records() {
 function RecordSummary({ record }: { record: QualityRecord }) {
   return (
     <div className="space-y-1">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-baseline gap-x-3 text-sm">
         <span className="record-no">{record.record_number}</span>
         <Badge>{humanise(record.status)}</Badge>
         {record.priority === "critical" && <Badge tone="bad">Critical</Badge>}
         {record.is_overdue && <Badge tone="warn">Overdue</Badge>}
       </div>
-      <p className="font-semibold text-ink">{record.title}</p>
+      <p className="text-base font-semibold">{record.title}</p>
       <p className="text-sm text-slate-600">
         {record.owner}, due {formatDate(record.due_date)}, version {record.version}
       </p>
@@ -132,9 +132,9 @@ function RecordSummary({ record }: { record: QualityRecord }) {
 
 export function ActivityList({ items }: { items: Activity[] }) {
   return (
-    <ol className="space-y-3">
+    <ol className="divide-y divide-slate-200 border-y border-slate-200">
       {items.map((item) => (
-        <li key={item.id} className="border-l-2 border-slate-300 pl-3 text-sm">
+        <li key={item.id} className="py-2.5 text-sm">
           <p className="text-slate-600">
             {humanise(item.kind)}, {item.author}, {formatTime(item.occurred_at)}
           </p>

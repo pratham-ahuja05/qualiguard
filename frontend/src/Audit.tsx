@@ -17,7 +17,7 @@ export function Audit() {
       .catch((failure) => setError(errorMessage(failure)));
   }, []);
 
-  const item = "row p-3 text-sm";
+  const item = "row px-4 py-3 text-sm";
   return (
     <div className="space-y-5">
       <PageTitle title="Audit">See how each answer was reached and what really changed.</PageTitle>
@@ -27,7 +27,7 @@ export function Audit() {
             className={`${item} font-medium`}>
             All changes and decisions
           </button>
-          <h2 className="border-y border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-ink">Investigations</h2>
+          <h2 className="panel-title border-t border-t-slate-200">Investigations</h2>
           <ul className="max-h-[32rem] divide-y divide-slate-200 overflow-y-auto">
             {runs?.map((run) => (
               <li key={run.id}>
@@ -114,7 +114,7 @@ function AuditTable({ events }: { events: AuditEntry[] }) {
             <tr key={event.id}>
               <td className={`${cell} whitespace-nowrap`}>{formatTime(event.occurred_at)}</td>
               <td className={cell}>{describe(event)}</td>
-              <td className={`${cell} font-mono`}>{event.record_number}</td>
+              <td className={`${cell} font-medium whitespace-nowrap`}>{event.record_number}</td>
               <td className={cell}>{event.actor_type === "agent" ? "Agent" : "Reviewer"}</td>
               <td className={`${cell} font-mono text-xs leading-5`}>{event.db_role}</td>
             </tr>
@@ -160,7 +160,7 @@ function Reconstruction({ runId }: { runId: string }) {
   return (
     <article aria-label="Investigation history" className="space-y-6">
       <header className="space-y-1">
-        <h2 className="text-lg font-semibold break-words">{run.request_text}</h2>
+        <h2 className="text-2xl leading-tight font-semibold break-words">{run.request_text}</h2>
         <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
           <Badge tone={RUN_STATUS_TONE[run.status]}>{humanise(run.status)}</Badge>
           <Badge>{run.model_label}</Badge>
@@ -181,7 +181,7 @@ function Reconstruction({ runId }: { runId: string }) {
         <Section title="Evidence it used">
           <ul className="space-y-3 text-sm">
             {run.answer.findings.map((finding) => (
-              <li key={finding.record_number} className="border-l-2 border-slate-300 pl-3">
+              <li key={finding.record_number} className="space-y-1">
                 <p>
                   <span className="record-no">{finding.record_number}</span>{" "}
                   {finding.explanation}
@@ -240,7 +240,7 @@ function Reconstruction({ runId }: { runId: string }) {
 function RawEvents({ events }: { events: RunEvent[] }) {
   return (
     <details className="text-sm">
-      <summary className="cursor-pointer text-blue-800">
+      <summary className="cursor-pointer text-blue-800 hover:underline">
         Show all {events.length} saved events
       </summary>
       <ol className="mt-2 max-h-96 space-y-2 overflow-y-auto">

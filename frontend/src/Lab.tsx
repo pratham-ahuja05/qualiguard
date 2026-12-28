@@ -79,7 +79,7 @@ export function Lab() {
           return (
             <section key={key} aria-label={title}
               className="card space-y-3 self-start p-5">
-              <h3 className="text-lg font-semibold text-ink">{title}</h3>
+              <h3 className="text-xl font-semibold">{title}</h3>
               <p className="text-sm">{about}</p>
               <button disabled={busy !== null || usedUp || !runs} onClick={() => start(key)}
                 className="btn-primary">
@@ -116,7 +116,7 @@ function Result({ run }: { run: LabRun }) {
       <ChecksTable checks={checks} />
       {attempts.length > 0 && (
         <details>
-          <summary className="cursor-pointer text-blue-800">Show each attempt</summary>
+          <summary className="cursor-pointer text-blue-800 hover:underline">Show each attempt</summary>
           <ol className="mt-1 space-y-0.5">
             {attempts.map((attempt) => (
               <li key={attempt.number}>
@@ -164,7 +164,7 @@ const readable = (value: string) => value.replace(/[[\]']/g, "").replaceAll("_",
 function RestartEvidence() {
   return (
     <section aria-label="Restart check"
-      className="rounded-xl border border-dashed border-slate-400 bg-slate-50 p-5 text-sm">
+      className="bg-slate-50 p-5 text-sm">
       <Section title="Earlier result: restarting the servers">
         <p>
           <Badge>Recorded earlier, not live</Badge> Run on the developer's machine on{" "}

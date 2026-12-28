@@ -84,24 +84,24 @@ function Login({ startupError, onLogin }: {
   const input = "field mt-1 w-full font-normal";
   return (
     <main className="grid min-h-screen grid-rows-[auto_1fr] lg:grid-cols-2 lg:grid-rows-1">
-      <div className="on-dark flex flex-col justify-between gap-10 bg-ink p-6 text-white sm:p-10 lg:p-16">
+      <div className="flex flex-col justify-between gap-10 bg-signal p-6 sm:p-10 lg:p-16">
         <h1><Logo /></h1>
         <div className="max-w-md">
-          <p className="text-2xl leading-snug font-semibold tracking-tight text-balance lg:text-4xl">
+          <p className="font-head text-3xl leading-tight font-semibold text-balance lg:text-6xl">
             The agent investigates. You decide.
           </p>
-          <p className="mt-4 text-slate-300">
+          <p className="mt-5 text-lg">
             Find out why quality actions are late, see the notes behind each answer, and approve
             every change yourself.
           </p>
         </div>
-        <p className="hidden text-sm text-slate-300 lg:block">
+        <p className="hidden text-sm lg:block">
           Demo with fictional automotive quality records
         </p>
       </div>
       <div className="flex justify-center p-6 sm:p-10 lg:items-center">
         <div className="w-full max-w-sm">
-          <h2 className="text-2xl font-semibold tracking-tight text-ink">Welcome</h2>
+          <h2 className="text-3xl font-semibold">Welcome</h2>
           <p className="mt-1 text-sm text-slate-600">Sign in with your demo login.</p>
           <form onSubmit={submit} className="mt-6 space-y-4">
             <label className="block text-sm font-medium">
@@ -155,7 +155,7 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
 
   return (
     <>
-      <header className="on-dark bg-ink text-white">
+      <header className="border-b border-ink">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-1 px-4 pt-3 sm:px-6 lg:pt-0">
           <h1><Logo /></h1>
           <nav aria-label="Main" className="order-last flex w-full gap-5 overflow-x-auto lg:order-none lg:w-auto">
@@ -164,16 +164,16 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
                 aria-current={view === name ? "page" : undefined}
                 className={`border-b-3 py-3 lg:border-t-3 lg:border-t-transparent text-sm font-medium whitespace-nowrap -outline-offset-2 lg:py-5 ${
                   view === name
-                    ? "border-b-signal text-white"
-                    : "border-b-transparent text-slate-300 hover:text-white"}`}>
+                    ? "border-b-ink"
+                    : "border-b-transparent text-slate-600 hover:text-ink"}`}>
                 {VIEWS[name]}
               </a>
             ))}
           </nav>
-          <div className="flex w-full items-center justify-between gap-4 text-sm text-slate-300 sm:ml-auto sm:w-auto">
+          <div className="flex w-full items-center justify-between gap-4 text-sm text-slate-600 sm:ml-auto sm:w-auto">
             <span>Business date: {formatDate(session.business_date)}</span>
             <span className="hidden sm:inline">{session.display_name}</span>
-            <button onClick={logout} className="font-medium text-white underline-offset-4 hover:underline">
+            <button onClick={logout} className="link">
               Sign out
             </button>
           </div>

@@ -33,7 +33,7 @@ export function Inbox({ proposals, selected, onSelect }: {
   return (
     <section aria-label="Approval inbox"
       className="card">
-      <h2 className="rounded-t-xl border-b border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-ink">
+      <h2 className="panel-title">
         Waiting for your decision ({pending.length})
       </h2>
       {!proposals && <p className="px-4 py-3 text-sm text-slate-600">Loading proposals…</p>}
@@ -45,7 +45,7 @@ export function Inbox({ proposals, selected, onSelect }: {
       <ProposalList items={pending} selected={selected} onSelect={onSelect} />
       {decided.length > 0 && (
         <button onClick={() => setShowDecided(!showDecided)} aria-expanded={showDecided}
-          className="w-full rounded-b-xl border-t border-slate-200 px-4 py-3 text-left text-sm text-blue-800 hover:bg-slate-50">
+          className="w-full border-t border-slate-200 px-4 py-3 text-left text-sm text-blue-800 hover:bg-slate-50">
           {showDecided ? "Hide" : "Show"} decided ({decided.length})
         </button>
       )}
@@ -65,8 +65,8 @@ function ProposalList({ items, selected, onSelect }: {
         <li key={proposal.id}>
           <button onClick={() => onSelect(proposal.id)}
             aria-current={selected === proposal.id || undefined}
-            className={"row space-y-1.5 p-3"}>
-            <ProposalTags proposal={proposal} />
+            className={"row space-y-0.5 px-4 py-3"}>
+            <ProposalTags proposal={proposal} withTitle />
             <ChangeLine proposal={proposal} />
           </button>
         </li>
@@ -75,11 +75,18 @@ function ProposalList({ items, selected, onSelect }: {
   );
 }
 
-export function ProposalTags({ proposal }: { proposal: Proposal }) {
+export function ProposalTags({ proposal, withTitle = false }: {
+  proposal: Proposal;
+  withTitle?: boolean;
+}) {
   return (
-    <span className="flex flex-wrap items-center gap-2 text-sm">
+    <span className="flex flex-wrap items-baseline gap-x-3 text-sm">
       <span className="record-no">{proposal.before_snapshot.record_number}</span>
-      <Badge tone={STATUS_TONE[proposal.status]}>{humanise(proposal.status)}</Badge>
+      {withTitle && <span className="font-semibold">{proposal.before_snapshot.title}</span>}
+      {/* The inbox heading already says that its first list is waiting. */}
+      {!(withTitle && proposal.status === "pending") && (
+        <Badge tone={STATUS_TONE[proposal.status]}>{humanise(proposal.status)}</Badge>
+      )}
       {proposal.requires_justification && proposal.status === "pending" && (
         <Badge tone="warn">Needs justification</Badge>
       )}
@@ -129,7 +136,7 @@ export function FixturePanel({ onCreated }: { onCreated: (id: string) => void })
   }
 
   return (
-    <section className="space-y-2 rounded-lg border border-dashed border-slate-400 p-4">
+    <section className="space-y-2 bg-slate-50 p-4">
       <h2 className="text-sm font-semibold">Local fixtures</h2>
       <p className="text-sm text-slate-600">
         Test proposals for local use. They stand in for the agent and are not available in
@@ -198,7 +205,7 @@ export function Review({ proposalId, onLoaded, onDecided, onAskAgain }: {
     <article className="space-y-5">
       <header className="space-y-1">
         <ProposalTags proposal={proposal} />
-        <h2 className="text-lg font-semibold">{proposal.before_snapshot.title}</h2>
+        <h2 className="text-2xl leading-tight font-semibold">{proposal.before_snapshot.title}</h2>
         <p className="text-sm text-slate-600">
           Written against version {proposal.base_version}. The record is now at version{" "}
           {current.version}.
@@ -244,11 +251,11 @@ export function Review({ proposalId, onLoaded, onDecided, onAskAgain }: {
           </label>
           <div className="flex gap-3">
             <button disabled={busy} onClick={() => decide("approve")}
-              className="flex-1 rounded-lg bg-emerald-700 px-4 py-2.5 font-semibold text-white transition-colors hover:bg-emerald-800">
+              className="flex-1 bg-emerald-800 px-4 py-2.5 font-semibold text-white hover:bg-emerald-900 disabled:opacity-40">
               Approve
             </button>
             <button disabled={busy} onClick={() => decide("reject")}
-              className="flex-1 rounded-lg border border-red-300 px-4 py-2.5 font-semibold text-red-800 transition-colors hover:bg-red-50">
+              className="flex-1 border border-red-700 px-4 py-2.5 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40">
               Reject
             </button>
           </div>
@@ -301,11 +308,11 @@ function DiffTable({ proposal, current }: { proposal: Proposal; current: Quality
               <td className={cell}>
                 {current
                   ? displayValue(field, before)
-                  : <del className="rounded bg-red-50 px-1.5 py-0.5 text-red-900">{displayValue(field, before)}</del>}
+                  : <del className="text-slate-500">{displayValue(field, before)}</del>}
               </td>
               {current && (
                 <td className={cell}>
-                  <span className={current[field] !== before ? "bg-amber-100 font-medium" : ""}>
+                  <span className={current[field] !== before ? "bg-signal/40 font-semibold" : ""}>
                     {displayValue(field, current[field])}
                   </span>
                 </td>
@@ -313,7 +320,7 @@ function DiffTable({ proposal, current }: { proposal: Proposal; current: Quality
               <td className={cell}>
                 {after
                   ? (
-                    <ins className="rounded bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-900 no-underline">
+                    <ins className="font-semibold text-emerald-800 no-underline">
                       {displayValue(field, after)}
                     </ins>
                   )

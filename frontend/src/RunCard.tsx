@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type Evidence, type Finding, type Proposal, type Run } from "./api";
 import { ChangeLine } from "./Proposals";
 import { Timeline } from "./Timeline";
-import { Badge, errorMessage, formatDate, humanise, Notice, type Tone } from "./ui";
+import { Badge, errorMessage, formatDate, humanise, Notice, readableDates, type Tone } from "./ui";
 import { useRunEvents } from "./useRunEvents";
 
 const REASON: Record<Finding["reason_status"], { label: string; tone: Tone } | null> = {
@@ -40,13 +40,13 @@ export function RunCard({ run, refreshKey, onFinished, onReview, onEvidence, onR
   return (
     <article aria-label={run.request_text}
       className={`scroll-mt-4 space-y-3 ${running ? "min-h-[65vh]" : ""}`}>
-      <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-ink px-4 py-2.5 text-sm text-white">
+      <h3 className="border-t-2 border-ink pt-4 text-xl leading-snug font-semibold break-words">
         {run.request_text}
-      </p>
-      <div className="card space-y-4 p-5">
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+      </h3>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-4 text-sm">
           <button onClick={() => setOpen(!open)} aria-expanded={open}
-            className="font-medium text-blue-800 hover:underline">
+            className="link">
             {open ? "Hide steps" : "Show steps"}
           </button>
           <Badge>{run.model_label}</Badge>
@@ -78,9 +78,9 @@ export function RunCard({ run, refreshKey, onFinished, onReview, onEvidence, onR
         )}
         {error && <Notice tone="bad">{error}</Notice>}
         {proposals.length > 0 && (
-          <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
+          <ul className="divide-y divide-slate-200 border-y border-slate-200">
             {proposals.map((proposal) => (
-              <li key={proposal.id} className="flex flex-wrap items-center gap-3 p-3">
+              <li key={proposal.id} className="flex flex-wrap items-center gap-3 py-2 sm:grid sm:grid-cols-[4.25rem_1fr_auto]">
                 <span className="record-no">
                   {proposal.before_snapshot.record_number}
                 </span>
@@ -129,29 +129,31 @@ function Answer({ summary, findings, notices, onEvidence }: {
 }) {
   return (
     <div className="space-y-3 text-sm">
-      <p>{summary}</p>
+      <p className="text-base">{readableDates(summary)}</p>
       {findings.length > 0 && <ul className="divide-y divide-slate-200 border-y border-slate-200">
         {findings.map((finding) => {
           const reason = REASON[finding.reason_status];
           return (
-            <li key={finding.record_number} className="space-y-1 py-3">
-              <p className="flex flex-wrap items-center gap-2">
-                <span className="record-no">{finding.record_number}</span>
+            <li key={finding.record_number} className="py-3 sm:grid sm:grid-cols-[5rem_1fr]">
+              <span className="record-no">{finding.record_number}</span>
+              <div className="space-y-1">
+              <p className="flex flex-wrap items-baseline gap-x-3">
                 <span className="font-semibold">{finding.title}</span>
                 <span className="text-slate-600">due {formatDate(finding.due_date)}</span>
                 {reason && <Badge tone={reason.tone}>{reason.label}</Badge>}
               </p>
-              <p>{finding.explanation}</p>
+              <p>{readableDates(finding.explanation)}</p>
               {finding.flags.map((flag) => (
                 <p key={flag} className="text-amber-800">{flag}</p>
               ))}
               {finding.evidence.map((entry) => (
                 <button key={entry.activity_id} onClick={() => onEvidence(entry)}
-                  className="mr-3 text-blue-800 underline decoration-blue-300 underline-offset-2 hover:decoration-blue-800">
+                  className="link mr-4">
                   {finding.reason_status === "missing" ? "Entry checked" : "Source found"}:{" "}
                   {entry.author}, {formatDate(entry.occurred_at.slice(0, 10))}
                 </button>
               ))}
+              </div>
             </li>
           );
         })}

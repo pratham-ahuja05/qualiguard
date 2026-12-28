@@ -16,9 +16,8 @@ const TOOL_TITLE: Record<string, string> = {
 };
 const MARK = { working: "…", done: "✓", warning: "!", failed: "✕" };
 const TONE = {
-  working: "bg-blue-100 text-blue-800 motion-safe:animate-pulse",
-  done: "bg-emerald-100 text-emerald-800",
-  warning: "bg-amber-100 text-amber-800", failed: "bg-red-100 text-red-800",
+  working: "text-blue-800 motion-safe:animate-pulse", done: "text-emerald-700",
+  warning: "text-amber-700", failed: "text-red-700",
 };
 const STATE_LABEL = { working: "In progress", done: "Done", warning: "Warning", failed: "Failed" };
 
@@ -115,9 +114,8 @@ export function Timeline({ events, running }: { events: RunEvent[]; running: boo
   return (
     <ol aria-label="Steps" aria-live="polite" className="text-sm">
       {steps.map((step) => (
-        <li key={step.key} className="group relative flex gap-3 pb-3 last:pb-0">
-          <span aria-hidden className="absolute top-5 bottom-0 left-2.5 w-px bg-slate-200 group-last:hidden" />
-          <span aria-hidden className={`relative grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold ${TONE[step.state]}`}>
+        <li key={step.key} className="flex gap-2.5 pb-2 last:pb-0">
+          <span aria-hidden className={`w-4 shrink-0 text-center font-semibold ${TONE[step.state]}`}>
             {MARK[step.state]}
           </span>
           <span className="min-w-0 break-words">
@@ -128,8 +126,8 @@ export function Timeline({ events, running }: { events: RunEvent[]; running: boo
         </li>
       ))}
       {running && !busy && (
-        <li className="flex gap-3 text-slate-600">
-          <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-full bg-slate-100 motion-safe:animate-pulse">…</span>Deciding the next step
+        <li className="flex gap-2.5 text-slate-600">
+          <span aria-hidden className="w-4 shrink-0 text-center motion-safe:animate-pulse">…</span>Deciding the next step
         </li>
       )}
     </ol>
