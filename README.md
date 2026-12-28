@@ -4,8 +4,18 @@ A web chat where a quality manager asks about automotive quality records. An age
 through a separate MCP service, shows each step live, and proposes changes. Nothing changes until a
 person approves it, and competing approvals cannot corrupt a record.
 
-**Status: Phase 2 of 3.** The full flow works locally with a labelled test model. The assignment
-example has also passed once with live Gemini. Hosting comes in Phase 3.
+**Status:** everything works locally, and the hosted setup has been rehearsed locally over HTTPS. It
+is **not deployed yet**. The assignment example has passed once with live Gemini; the automated tests
+use a labelled test model.
+
+| View | What it is for |
+|---|---|
+| Workspace | Ask a question, watch the steps, approve or reject proposals |
+| Records | Search and filter the records, and read their history |
+| Audit | See how a past answer was reached and what really changed, without calling the AI again |
+| Reliability Lab | Run failure experiments on the real approval code and see what was measured |
+
+New here? Follow the [two-minute tour](docs/reviewer-script.md).
 
 ## Run it
 
@@ -55,18 +65,23 @@ account really has. The local defaults (50, 200 and 1600) are only suitable for 
 | One test | `.\scripts\test.ps1 -k ten_concurrent -v` | Docker |
 | Approvals and a killed investigation survive restarts | `python scripts\verify_restart.py` | Docker, Python 3 |
 | Real browser flow | `.\scripts\browser-check.ps1` | Docker |
+| Production images over HTTPS, from a clean copy with random secrets | `python scripts\verify_production.py` | Docker, Python 3, Git |
 | Frontend type-check and build | `docker build --target build frontend` | Docker |
 
-Tests run on a separate, temporary PostgreSQL and MCP service, and never touch the local stack's
-data. The
-browser and restart checks also use their own temporary stacks and always use the test model. If PowerShell
-blocks scripts, prefix the command with `powershell -ExecutionPolicy Bypass -File`.
+Each takes about a minute after the first build. All of them use their own temporary containers and
+data, never the local stack's, and none calls a real AI. If PowerShell blocks scripts, prefix the
+command with `powershell -ExecutionPolicy Bypass -File`.
 
 ## How it fits together
 
-See [docs/architecture.md](docs/architecture.md) for the diagram and trust boundaries,
-[docs/decisions.md](docs/decisions.md) for the reasoning, and
-[docs/requirements.md](docs/requirements.md) for which test covers which requirement.
+The browser talks only to the API. The API runs the agent and applies approved changes. The agent
+reaches quality data only through a separate MCP service, whose database role can create a proposal
+but cannot change a record. The AI key stays in the API.
+
+- [Architecture and deployment diagram](docs/architecture.md), with what each part is trusted to do
+- [Five decisions](docs/decisions.md), and smaller [design notes](docs/design-notes.md)
+- [Requirements and the tests that cover them](docs/requirements.md)
+- [Deployment guide](docs/deployment.md)
 
 ## Demo data and retention
 
@@ -92,6 +107,8 @@ See [docs/architecture.md](docs/architecture.md) for the diagram and trust bound
   It does not resume, but saved proposals remain.
 - Workspace isolation relies on application queries plus composite foreign keys, not row-level
   security.
+- The hosted plan uses free services that sleep when idle, so the first visit can take about a minute.
+- Live AI results come from one full run. That shows it can work, not how often it does.
 - Everyone shares one demo account; the browser cookie is what separates workspaces.
 
 ## Dependencies
@@ -105,4 +122,5 @@ docker run --rm -v "${PWD}:/w" -w /w/backend python:3.12-slim sh -c "pip -q inst
 ## AI assistance
 
 This project was built with Claude Code, which wrote the code, tests and documentation from the
-author's written specification. The author reviews and commits each change.
+author's written specification, and ran the checks. The author chose the scope and constraints, ran
+the live AI checks, had the demo records rewritten in plainer words, and commits the changes.

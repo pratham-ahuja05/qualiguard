@@ -1,5 +1,69 @@
 # Progress
 
+## Phase 3: complete locally on 2026-12-27, not deployed
+
+Work is uncommitted, for the author to review and commit. Before anything changed, the Phase 2 code
+passed again: 211 tests, 11 of 11 restart checks, and the browser check.
+
+### Where things are
+
+| Area | Path |
+|---|---|
+| Lab experiments, results table | `backend/src/qualiguard/lab/experiments.py`, `backend/migrations/versions/0003_lab.py` |
+| Lab and Audit endpoints | `backend/src/qualiguard/api/routes/lab.py`, `audit.py` |
+| Migration rollback command | `backend/src/qualiguard/ops/bootstrap.py` |
+| Audit and Lab views | `frontend/src/Audit.tsx`, `Lab.tsx` |
+| Waiting for a sleeping server | `frontend/src/App.tsx` (`openSession`) |
+| Noticing a stream that is held back | `frontend/src/useRunEvents.ts` (`watchForSilence`) |
+| Hosting configuration | `frontend/vercel.json`, `render.yaml` |
+| Production rehearsal | `scripts/verify_production.py`, `docker-compose.production-check.yml` |
+| Diagram | `scripts/render-diagram.ps1`, `docs/deployment-diagram.svg` |
+
+### Observed results on the final code
+
+All local, last run on 2026-12-28 after the visual redesign. None used a real AI.
+
+| Command | Result |
+|---|---|
+| `.\scripts\test.ps1` | 229 passed, lint clean, 57 s |
+| `python scripts\verify_restart.py` | 11 of 11 passed, 59 s |
+| `python scripts\verify_production.py` | 0 failed, 56 s |
+| `.\scripts\browser-check.ps1` | Both visitors passed |
+| `docker compose up` from a clean copy without `.env` | Page and login work |
+| MCP service frozen during a question, watched in the browser | The page explains the timeout and says nothing changed |
+| Secret patterns in files and Git history | None found |
+| Windows-style clone of the last commit | The database starts |
+| Permission check from the deployment guide | Refused, as intended |
+
+### Problems found and fixed
+
+1. **A mobile check that measured empty pages.** It measured each view's width before the content had
+   loaded, so it could not fail. A screenshot named "audit" that showed Records gave it away. It now
+   waits for the content first.
+2. **A health check that would have used up the database quota.** Render calls the health path every
+   few seconds. Ours queried the database, so Neon could never have slept. Render now uses `/live`.
+3. **A "waking up" page mistaken for our service.** A free host can answer with its own HTML page.
+   Code that looked only at the status would have treated it as ready. Both the API and the website
+   now check the content.
+4. **No way to roll back a migration.** Only a test could do it. There is now a command, and the
+   production check runs it.
+5. **New tests that failed at first.** They used a fixed test date, while the MCP container uses the
+   real one. They now use real time too.
+
+6. **A false warning while a tool was slow.** Freezing the MCP service showed "Live updates are
+   unavailable" although the stream was fine. The check for a silent stream could read a new step a
+   moment before the stream delivered it. It now waits 2 seconds before deciding.
+7. **A review that opened off-screen on a phone.** The page scrolled before the review had loaded. The
+   first check for this was too lenient to notice, so it now measures the position.
+
+### Open items and risks
+
+- **Not deployed.** Vercel, Render and Neon are untested, including live steps through Vercel's proxy.
+- The reworded records have not been tried with a live model.
+- The Gemini account's real daily quota has not been confirmed.
+- The CI result is not known here.
+- `frontend/vercel.json` holds a placeholder until the API has an address.
+
 ## Phase 2: complete on 2026-12-26
 
 Work is uncommitted, for the author to review and commit. Phase 1 was re-verified first: 99 tests
@@ -129,12 +193,7 @@ One warning remains: Starlette's test client prefers `httpx2` over `httpx`. It a
 
 ## Resume here
 
-**Phase 3**, only on "START PHASE 3":
-
-1. Check current Vercel, Render and Neon free-plan terms before writing any configuration.
-2. Test SSE through the Vercel rewrite early. Polling is already the fallback.
-3. The MCP address will be public on Render. Set `ALLOWED_HOSTS`, use HTTPS and a new signing key,
-   and confirm that calls without a token fail.
-4. Add the Audit and Reliability Lab views. The saved run and audit events already hold the data.
-5. Set `TRUSTED_PROXY_HOPS` for the host. Forwarded addresses are ignored by default, so without it
-   login throttling would see every visitor as one address.
+1. Get the author's approval for each deployment target, then follow [deployment.md](deployment.md).
+2. Do every check in its last list, and record the results in `docs/requirements.md`.
+3. Compare the diagram with what was really deployed.
+4. Send the submission message (private template in `docs/interview/`).

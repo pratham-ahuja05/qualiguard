@@ -1,7 +1,58 @@
 # Requirements and evidence
 
-All results are local. Test names refer to `backend/tests/`. "Restart check" is `scripts/verify_restart.py` and "browser
-check" is `scripts/browser-check.ps1`.
+Test names refer to `backend/tests/`. "Restart check" is `scripts/verify_restart.py`, "browser check"
+is `scripts/browser-check.ps1`, and "production check" is `scripts/verify_production.py`.
+
+## The original assignment
+
+**Passed** means proven on a local machine. Nothing has been checked on a hosted service yet.
+
+| Requirement | Result | Evidence |
+|---|---|---|
+| Web chat | Passed | Browser check |
+| Exact agent steps shown live | Passed | Browser check; production check: events arrive one by one through two HTTPS proxies |
+| Separate MCP server with four tools | Passed | `test_initialisation_discovery_and_a_request` |
+| Reads run freely, every change needs a person | Passed | `test_permissions.py`, `test_proposals_outside_the_request_are_refused` |
+| Before and after for each field, with Approve and Reject | Passed | Browser check |
+| Every tool call, decision and change is logged | Passed | `test_a_run_is_rebuilt_with_its_later_decisions_and_changes`, `test_audit_failure_rolls_back_the_whole_decision` |
+| Waiting approvals survive a restart | Passed | Restart check |
+| Approving twice applies once | Passed | `test_ten_concurrent_approvals_apply_once`, restart check, Lab |
+| A stale proposal never overwrites silently | Passed | `test_concurrent_competing_proposals_apply_one_and_mark_other_stale`, browser check, Lab |
+| Tool failures and timeouts are explained in the UI | Passed | `test_unknown_outcome_is_shown_and_not_repeated`, `test_slow_read_is_retried_once`, and by hand with a frozen MCP service |
+| One command starts everything | Passed | `docker compose up --build` |
+| 30 to 50 realistic fictional records | Passed | 45 records, `test_workspace.py` |
+| Demo login | Passed | `test_api.py`, browser check |
+| Usage protection | Passed | `test_global_quota_holds_when_visitors_race`, `test_login_throttle_holds_under_concurrency`, production check |
+| AI key stays on the server | Passed | Production check searches logs and browser files for every secret |
+| Works with a real AI model | Passed once | One full run with `gemini-3.5-flash-lite`, before the records were reworded |
+| Diagram of the actual hosting | **Unverified** | The [diagram](deployment-diagram.svg) shows the plan. Confirm it after deployment |
+| Four or five real decisions, including hosting | Passed | [decisions.md](decisions.md) |
+| Honest about the use of AI | Passed | [README](../README.md#ai-assistance) |
+| Hosted link with demo login | **Unverified** | Not deployed. Needs the author's approval |
+| Public GitHub repository, or access for the reviewer | **Unverified** | The author controls access |
+| Demo stays available during the review | **Unverified** | Risks are in [deployment.md](deployment.md#risks-until-the-review) |
+
+None has failed.
+
+## Phase 3
+
+| Requirement | Evidence | Result |
+|---|---|---|
+| Audit rebuilt from saved events, with no AI call | `test_audit.py`, browser check | Passed |
+| Record filters | `test_record_filters_combine`, browser check | Passed |
+| Lab measures the real system | `test_experiments_measure_the_real_system` (four experiments) | Passed |
+| The Lab reports a failure when approval is broken | `test_a_broken_approval_is_reported_as_a_failure` | Passed |
+| Lab data stays out of visitors' work | `test_lab_data_stays_out_of_the_visitors_work` | Passed |
+| Lab needs login, CSRF token and quota | `test_lab_is_private_limited_and_protected` | Passed |
+| Every view at phone width, and Audit by keyboard | Browser check | Passed |
+| A stream that is silently held back | Browser check | Passed |
+| A host's "waking up" page | `test_agent.py`, browser check | Passed |
+| Clean copy, production images, random secrets, HTTPS | Production check | Passed |
+| Secure cookies, no API docs or fixtures, MCP refuses strangers | Production check | Passed |
+| Data survives replacing every container | Production check, restart check | Passed |
+| Migration rollback | `test_migration_can_be_reversed_and_reapplied`, production check | Passed |
+| CI | `.github/workflows/ci.yml` | **Unknown**: check the Actions tab. The production job has not been pushed |
+| Real Vercel, Render and Neon | [Checklist](deployment.md#checks-after-deployment) | **Not tested** |
 
 ## Phase 2
 
@@ -34,7 +85,6 @@ separately.
 | Gemini adapter | `test_gemini.py`, against a local stand-in server | Passed, **stand-in only** |
 | Live smoke test | `python -m qualiguard.ops.check_model smoke` | Passed with `gemini-3.5-flash-lite`. `gemini-3.8-flash` was unavailable (HTTP 5xx) |
 | Live assignment example | Run by the author in the browser, once | Passed with `gemini-3.5-flash-lite` |
-| CI | `.github/workflows/ci.yml` | **Not run**: nothing has been pushed |
 
 ## Phase 1
 
@@ -59,7 +109,7 @@ separately.
 | Pending approval survives a restart | Restart check | Passed |
 | Fixtures unavailable in production | `test_production_has_no_fixtures_or_docs` | Passed |
 | Review UI | Browser check, desktop plus a mobile width check | Passed |
-| Hosted database grants, Secure cookies over HTTPS | Phase 3 | **Not tested** |
+| Hosted database grants | Phase 3 checklist | **Not tested** |
 
 ## Do the tests notice broken code?
 
