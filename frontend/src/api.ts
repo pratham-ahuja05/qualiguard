@@ -21,6 +21,12 @@ export interface QualityRecord {
   is_overdue: boolean;
 }
 
+export interface RecordPage {
+  items: QualityRecord[];
+  total: number;
+  owners: string[];
+}
+
 export interface Activity {
   id: string;
   occurred_at: string;
@@ -75,6 +81,11 @@ export interface AuditEvent {
   data: Record<string, unknown>;
 }
 
+export interface AuditEntry extends AuditEvent {
+  actor_type: "user" | "agent";
+  record_number: string | null;
+}
+
 export interface ProposalDetail {
   proposal: Proposal;
   current: QualityRecord;
@@ -124,6 +135,35 @@ export interface RunEvent {
   created_at: string;
 }
 
+export interface RunAudit {
+  run: Run;
+  events: RunEvent[];
+  proposals: Proposal[];
+  audit: AuditEntry[];
+  changes: {
+    record_number: string;
+    kind: string;
+    author: string;
+    occurred_at: string;
+    old_value: string | null;
+    new_value: string | null;
+  }[];
+}
+
+export type LabExperiment = "ten_approvals" | "stale_edit" | "delayed_reply" | "malicious_note";
+
+export interface LabRun {
+  id: string;
+  experiment: LabExperiment;
+  passed: boolean;
+  result: {
+    checks: { label: string; expected: string; measured: string; passed: boolean }[];
+    attempts: { number: number; outcome: string; repeat: boolean }[];
+    duration_ms: number;
+  };
+  created_at: string;
+}
+
 export interface Usage {
   model_label: string;
   model_is_live: boolean;
@@ -145,6 +185,12 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
+
+  /** Worth waiting for: unreachable, or a host's gateway or "starting up" page. */
+  get isStarting(): boolean {
+    return this.code === "network" || this.code === "starting"
+      || this.code === "database_unavailable";
+  }
 }
 
 let csrfToken = "";
@@ -159,6 +205,11 @@ async function request<T>(path: string, body?: unknown, method = "GET"): Promise
     response = await fetch(`/api${path}`, { method, headers, body: JSON.stringify(body) });
   } catch {
     throw new ApiError(0, "network", "The server cannot be reached. Check that it is running.");
+  }
+  // Our API always answers in JSON. Anything else comes from the host in front of it.
+  const isJson = response.headers.get("Content-Type")?.includes("application/json");
+  if (response.status !== 204 && !isJson) {
+    throw new ApiError(503, "starting", "The server is starting. Try again in a minute.");
   }
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
@@ -182,7 +233,7 @@ export const api = {
     request<Session>("/auth/login", { username, password }, "POST").then(remember),
   logout: () => request<void>("/auth/logout", undefined, "POST"),
   records: (filters: URLSearchParams) =>
-    request<{ items: QualityRecord[]; total: number }>(`/records?${filters}`),
+    request<RecordPage>(`/records?${filters}`),
   record: (id: string) => request<RecordDetail>(`/records/${id}`),
   proposals: () => request<Proposal[]>("/proposals"),
   proposal: (id: string) => request<ProposalDetail>(`/proposals/${id}`),
@@ -202,6 +253,11 @@ export const api = {
   run: (id: string) => request<{ run: Run; proposals: Proposal[] }>(`/runs/${id}`),
   runEvents: (id: string, after: number) =>
     request<{ events: RunEvent[]; finished: boolean }>(`/runs/${id}/events?after=${after}`),
+  audit: (before?: number) =>
+    request<AuditEntry[]>(`/audit?limit=50${before ? `&before=${before}` : ""}`),
+  runAudit: (id: string) => request<RunAudit>(`/audit/runs/${id}`),
+  lab: () => request<{ runs: LabRun[]; used: number; limit: number }>("/lab"),
+  runLab: (key: LabExperiment) => request<LabRun>(`/lab/${key}`, undefined, "POST"),
   usage: () => request<Usage>("/usage"),
   fixtures: () => request<FixtureScenario[]>("/dev/fixtures"),
   createFixture: (key: string) =>

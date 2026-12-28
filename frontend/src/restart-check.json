@@ -1,0 +1,60 @@
+{
+  "recorded_at": "2026-12-28T14:45:25+00:00",
+  "checks": [
+    {
+      "label": "containers were replaced",
+      "measured": "2 new",
+      "passed": true
+    },
+    {
+      "label": "same session still works",
+      "measured": "HTTP 200",
+      "passed": true
+    },
+    {
+      "label": "pending proposal is unchanged",
+      "measured": "pending",
+      "passed": true
+    },
+    {
+      "label": "ten HTTP approvals",
+      "measured": "1 applied, 9 repeats",
+      "passed": true
+    },
+    {
+      "label": "record version",
+      "measured": "1 -> 2",
+      "passed": true
+    },
+    {
+      "label": "applied audit events",
+      "measured": "1",
+      "passed": true
+    },
+    {
+      "label": "investigation started",
+      "measured": "running",
+      "passed": true
+    },
+    {
+      "label": "killed investigation is closed",
+      "measured": "interrupted",
+      "passed": true
+    },
+    {
+      "label": "saved proposals are kept",
+      "measured": "6 pending",
+      "passed": true
+    },
+    {
+      "label": "events have no gaps",
+      "measured": "24",
+      "passed": true
+    },
+    {
+      "label": "resending does not start a second run",
+      "measured": "1 run",
+      "passed": true
+    }
+  ]
+}

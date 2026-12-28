@@ -2,11 +2,12 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from "react"
 import { api, ApiError, type Evidence, type Proposal, type Run, type Usage } from "./api";
 import { FixturePanel, Inbox, Review } from "./Proposals";
 import { RunCard } from "./RunCard";
-import { Badge, errorMessage, formatTime, humanise, Notice } from "./ui";
+import { Badge, errorMessage, formatTime, humanise, Notice, PageTitle } from "./ui";
 
 const EXAMPLES = [
   "Find overdue corrective actions, tell me why they're late, and move the due dates to January 15.",
   "Why is CA-1004 late?",
+  "Move CA-1002 to March 15",
 ];
 
 export function Workspace({ fixturesEnabled }: { fixturesEnabled: boolean }) {
@@ -21,6 +22,7 @@ export function Workspace({ fixturesEnabled }: { fixturesEnabled: boolean }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const input = useRef<HTMLTextAreaElement>(null);
   const review = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLElement>(null);
   // Reused if sending fails, so a lost response cannot start a second run.
   const pendingKey = useRef<{ text: string; key: string } | null>(null);
 
@@ -53,10 +55,12 @@ export function Workspace({ fixturesEnabled }: { fixturesEnabled: boolean }) {
     }
     setSending(true);
     setError("");
+    let started = false;
     try {
       await api.startRun(text, pendingKey.current.key, answering?.id ?? null);
       pendingKey.current = null;
       setQuestion("");
+      started = true;
     } catch (failure) {
       // Only an unanswered request may be the same attempt; a refusal is final.
       if (failure instanceof ApiError && failure.status > 0 && failure.status < 500) {
@@ -66,6 +70,10 @@ export function Workspace({ fixturesEnabled }: { fixturesEnabled: boolean }) {
     }
     await reload();
     setSending(false);
+    if (started) { // show the new question at the top, so its live steps are in view
+      requestAnimationFrame(() => [...(list.current?.querySelectorAll("article") ?? [])].pop()
+        ?.scrollIntoView({ block: "start" }));
+    }
   }
 
   function prepare(text: string) {
@@ -73,14 +81,25 @@ export function Workspace({ fixturesEnabled }: { fixturesEnabled: boolean }) {
     input.current?.focus();
   }
 
+  /** Runs once the review has its content, because an empty page cannot scroll far enough. */
+  function showReview() {
+    const top = review.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0 || top > window.innerHeight * 0.6) {
+      review.current?.scrollIntoView({ block: "start" });
+    }
+  }
+
   function open(id: string) {
+    if (id === selected) showReview();
     setSelected(id);
-    requestAnimationFrame(() => review.current?.scrollIntoView({ block: "nearest" }));
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
-      <section aria-label="Investigations" className="min-w-0 space-y-4">
+    <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+      <section ref={list} aria-label="Investigations" className="min-w-0 space-y-5">
+        <PageTitle title="Workspace">
+          Ask about your quality records. Nothing changes until you approve it.
+        </PageTitle>
         {usage && (
           <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
             <Badge tone={usage.model_is_live ? "info" : "warn"}>{usage.model_label}</Badge>
@@ -88,11 +107,11 @@ export function Workspace({ fixturesEnabled }: { fixturesEnabled: boolean }) {
           </p>
         )}
         {runs?.length === 0 && (
-          <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm">
-            <p>Ask about quality records. Nothing changes until you approve it. Try:</p>
+          <div className="card space-y-3 p-5 text-sm">
+            <p className="font-semibold text-ink">Try one of these</p>
             {EXAMPLES.map((example) => (
               <button key={example} onClick={() => prepare(example)}
-                className="block text-left text-blue-800 underline">{example}</button>
+                className="block w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-signal hover:bg-amber-50">{example}</button>
             ))}
           </div>
         )}
@@ -102,11 +121,12 @@ export function Workspace({ fixturesEnabled }: { fixturesEnabled: boolean }) {
         ))}
         {!runs && !error && <p className="text-sm text-slate-600">Loading…</p>}
         {error && <Notice tone="bad">{error}</Notice>}
-        <form onSubmit={ask} className="space-y-2 rounded-lg border border-slate-300 bg-white p-3">
-          <label htmlFor="question" className="text-sm font-medium">
+        <form onSubmit={ask} className="card space-y-2 p-4 lg:sticky lg:bottom-4 lg:shadow-lg">
+          <label htmlFor="question" className="text-sm font-semibold text-ink">
             {answering ? "Your answer" : "Your question"}
           </label>
-          <textarea id="question" ref={input} rows={2} maxLength={2000} value={question}
+          <textarea id="question" ref={input} rows={runs?.length ? 1 : 2} maxLength={2000}
+            placeholder={answering ? "" : "For example: why is CA-1001 late?"} value={question}
             onChange={(event) => setQuestion(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -114,10 +134,10 @@ export function Workspace({ fixturesEnabled }: { fixturesEnabled: boolean }) {
                 event.currentTarget.form?.requestSubmit();
               }
             }}
-            className="w-full resize-y rounded border border-slate-300 px-3 py-2" />
+            className="field w-full resize-y" />
           <div className="flex flex-wrap items-center gap-3">
             <button disabled={sending || running || exhausted || !question.trim()}
-              className="rounded bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">
+              className="btn-primary">
               {running ? "Investigating…" : sending ? "Sending…" : "Ask"}
             </button>
             <span className="text-sm text-slate-600">
@@ -131,10 +151,10 @@ export function Workspace({ fixturesEnabled }: { fixturesEnabled: boolean }) {
 
       <div className="min-w-0 space-y-4">
         <Inbox proposals={proposals} selected={selected} onSelect={open} />
-        <div ref={review}>
+        <div ref={review} className="scroll-mt-4">
           {selected && (
-            <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <Review key={selected} proposalId={selected} onDecided={reload}
+            <div className="card p-4">
+              <Review key={selected} proposalId={selected} onLoaded={showReview} onDecided={reload}
                 onAskAgain={prepare} />
             </div>
           )}
@@ -164,12 +184,12 @@ function EvidenceDrawer({ entry, onClose }: { entry: Evidence; onClose: () => vo
         {humanise(entry.kind)} on <span className="font-mono">{entry.record_number}</span> by{" "}
         {entry.author}, {formatTime(entry.occurred_at)}
       </p>
-      <blockquote className="border-l-4 border-slate-300 pl-3">{entry.text}</blockquote>
+      <blockquote className="rounded-r-lg border-l-4 border-signal bg-amber-50 p-4">{entry.text}</blockquote>
       <p className="text-sm text-slate-600">
         This entry exists in the record's history. That does not prove it is the real cause.
       </p>
       <button onClick={() => dialog.current?.close()}
-        className="rounded border border-slate-300 px-4 py-2 text-sm hover:bg-slate-100">
+        className="btn">
         Close
       </button>
     </dialog>

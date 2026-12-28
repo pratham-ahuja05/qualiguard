@@ -1,25 +1,36 @@
 import { useEffect, useState } from "react";
-import { api, type Activity, type QualityRecord, type RecordDetail } from "./api";
-import { Badge, errorMessage, formatDate, formatTime, humanise, Notice, Section } from "./ui";
+import { api, type Activity, type QualityRecord, type RecordDetail, type RecordPage } from "./api";
+import { Badge, errorMessage, formatDate, formatTime, humanise, Notice, PageTitle, Section } from "./ui";
+
+const NO_FILTERS = { record_type: "", status: "", priority: "", owner: "", search: "" };
+const OPTIONS = {
+  record_type: ["corrective_action", "nonconformance", "supplier_issue", "audit_finding"],
+  status: ["open", "in_progress", "pending_verification", "closed", "cancelled"],
+  priority: ["critical", "high", "medium", "low"],
+};
 
 export function Records() {
-  const [overdue, setOverdue] = useState(true);
-  const [type, setType] = useState("corrective_action");
-  const [page, setPage] = useState<{ items: QualityRecord[]; total: number } | null>(null);
+  const [overdue, setOverdue] = useState(false);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [page, setPage] = useState<RecordPage | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [detail, setDetail] = useState<RecordDetail | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let current = true; // ignore a slow response for filters no longer selected
-    const filters = new URLSearchParams({ limit: "100", overdue: String(overdue) });
-    if (type) filters.set("record_type", type);
+    const query = new URLSearchParams({ limit: "100", overdue: String(overdue) });
+    for (const [name, value] of Object.entries(filters)) {
+      if (value.trim()) query.set(name, value.trim());
+    }
     setError("");
-    api.records(filters)
-      .then((result) => current && setPage(result))
-      .catch((failure) => current && setError(errorMessage(failure)));
-    return () => { current = false; };
-  }, [overdue, type]);
+    const timer = window.setTimeout(() => { // one request after typing stops, not one per key
+      api.records(query)
+        .then((result) => current && setPage(result))
+        .catch((failure) => current && setError(errorMessage(failure)));
+    }, 200);
+    return () => { current = false; window.clearTimeout(timer); };
+  }, [overdue, filters]);
 
   useEffect(() => {
     if (!selected) return;
@@ -31,36 +42,48 @@ export function Records() {
     return () => { current = false; };
   }, [selected]);
 
+  const control = "field mt-1 block w-full py-1.5 font-normal text-slate-900";
+  const label = "text-xs font-medium text-slate-600";
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-4 text-sm">
-        <label>
-          Type{" "}
-          <select value={type} onChange={(event) => setType(event.target.value)}
-            className="rounded border border-slate-300 bg-white px-2 py-1">
-            <option value="">All types</option>
-            <option value="corrective_action">Corrective actions</option>
-            <option value="nonconformance">Nonconformances</option>
-            <option value="supplier_issue">Supplier issues</option>
-            <option value="audit_finding">Audit findings</option>
-          </select>
+    <div className="space-y-5">
+      <PageTitle title="Records">Search the quality records and read their history.</PageTitle>
+      <div className="card grid grid-cols-2 items-end gap-3 p-4 text-sm sm:grid-cols-3 lg:grid-cols-7">
+        <label className={`${label} col-span-2`}>
+          Search{" "}
+          <input type="search" value={filters.search} maxLength={100}
+            placeholder="Title or number"
+            onChange={(event) => setFilters({ ...filters, search: event.target.value })}
+            className={control} />
         </label>
-        <label className="flex items-center gap-2">
+        {(["record_type", "status", "priority", "owner"] as const).map((name) => (
+          <label key={name} className={label}>
+            {name === "record_type" ? "Type" : humanise(name)}{" "}
+            <select value={filters[name]} className={control}
+              onChange={(event) => setFilters({ ...filters, [name]: event.target.value })}>
+              <option value="">Any</option>
+              {(name === "owner" ? page?.owners ?? [] : OPTIONS[name]).map((value) => (
+                <option key={value} value={value}>
+                  {name === "owner" ? value : humanise(value)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <label className="flex items-center gap-2 py-2">
           <input type="checkbox" checked={overdue}
             onChange={(event) => setOverdue(event.target.checked)} />
           Overdue only
         </label>
-        {page && <span className="text-slate-600">{page.total} records</span>}
       </div>
+      {page && <p className="text-sm text-slate-600">{page.total} records</p>}
       {error && <Notice tone="bad">{error}</Notice>}
       <div className="grid gap-4 lg:grid-cols-2">
-        <ul className="divide-y divide-slate-200 self-start rounded-lg border border-slate-200 bg-white">
+        <ul className="max-h-[40rem] divide-y divide-slate-200 self-start overflow-y-auto card">
           {page?.items.map((record) => (
             <li key={record.id}>
               <button onClick={() => setSelected(record.id)}
                 aria-current={selected === record.id || undefined}
-                className={`w-full p-3 text-left hover:bg-slate-50 ${
-                  selected === record.id ? "bg-blue-50" : ""}`}>
+                className={"row px-4 py-3"}>
                 <RecordSummary record={record} />
               </button>
             </li>
@@ -70,7 +93,7 @@ export function Records() {
           )}
           {!page && !error && <li className="p-4 text-sm text-slate-600">Loading records…</li>}
         </ul>
-        <div className="self-start rounded-lg border border-slate-200 bg-white p-4">
+        <div className="card self-start p-5">
           {detail ? (
             <div className="space-y-4">
               <RecordSummary record={detail.record} />
@@ -94,12 +117,12 @@ function RecordSummary({ record }: { record: QualityRecord }) {
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-mono text-slate-600">{record.record_number}</span>
+        <span className="record-no">{record.record_number}</span>
         <Badge>{humanise(record.status)}</Badge>
         {record.priority === "critical" && <Badge tone="bad">Critical</Badge>}
         {record.is_overdue && <Badge tone="warn">Overdue</Badge>}
       </div>
-      <p className="font-medium">{record.title}</p>
+      <p className="font-semibold text-ink">{record.title}</p>
       <p className="text-sm text-slate-600">
         {record.owner}, due {formatDate(record.due_date)}, version {record.version}
       </p>
@@ -111,7 +134,7 @@ export function ActivityList({ items }: { items: Activity[] }) {
   return (
     <ol className="space-y-3">
       {items.map((item) => (
-        <li key={item.id} className="border-l-2 border-slate-200 pl-3 text-sm">
+        <li key={item.id} className="border-l-2 border-slate-300 pl-3 text-sm">
           <p className="text-slate-600">
             {humanise(item.kind)}, {item.author}, {formatTime(item.occurred_at)}
           </p>

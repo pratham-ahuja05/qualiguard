@@ -38,11 +38,12 @@ export function RunCard({ run, refreshKey, onFinished, onReview, onEvidence, onR
   const waiting = proposals.filter((proposal) => proposal.status === "pending").length;
 
   return (
-    <article aria-label={run.request_text} className="space-y-3">
-      <p className="ml-auto w-fit max-w-[85%] rounded-lg bg-blue-700 px-3 py-2 text-sm text-white">
+    <article aria-label={run.request_text}
+      className={`scroll-mt-4 space-y-3 ${running ? "min-h-[65vh]" : ""}`}>
+      <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-ink px-4 py-2.5 text-sm text-white">
         {run.request_text}
       </p>
-      <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+      <div className="card space-y-4 p-5">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <button onClick={() => setOpen(!open)} aria-expanded={open}
             className="font-medium text-blue-800 hover:underline">
@@ -77,15 +78,15 @@ export function RunCard({ run, refreshKey, onFinished, onReview, onEvidence, onR
         )}
         {error && <Notice tone="bad">{error}</Notice>}
         {proposals.length > 0 && (
-          <ul className="divide-y divide-slate-200 rounded border border-slate-200">
+          <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
             {proposals.map((proposal) => (
               <li key={proposal.id} className="flex flex-wrap items-center gap-3 p-3">
-                <span className="font-mono text-sm text-slate-600">
+                <span className="record-no">
                   {proposal.before_snapshot.record_number}
                 </span>
                 <span className="min-w-0 flex-1"><ChangeLine proposal={proposal} /></span>
                 <button onClick={() => onReview(proposal.id)}
-                  className="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100">
+                  className="btn">
                   {proposal.status === "pending" ? "Review" : humanise(proposal.status)}
                   <span className="sr-only"> {proposal.before_snapshot.record_number}</span>
                 </button>
@@ -129,14 +130,14 @@ function Answer({ summary, findings, notices, onEvidence }: {
   return (
     <div className="space-y-3 text-sm">
       <p>{summary}</p>
-      <ul className="space-y-3">
+      {findings.length > 0 && <ul className="divide-y divide-slate-200 border-y border-slate-200">
         {findings.map((finding) => {
           const reason = REASON[finding.reason_status];
           return (
-            <li key={finding.record_number} className="space-y-1 border-l-2 border-slate-300 pl-3">
+            <li key={finding.record_number} className="space-y-1 py-3">
               <p className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-slate-600">{finding.record_number}</span>
-                <span className="font-medium">{finding.title}</span>
+                <span className="record-no">{finding.record_number}</span>
+                <span className="font-semibold">{finding.title}</span>
                 <span className="text-slate-600">due {formatDate(finding.due_date)}</span>
                 {reason && <Badge tone={reason.tone}>{reason.label}</Badge>}
               </p>
@@ -146,7 +147,7 @@ function Answer({ summary, findings, notices, onEvidence }: {
               ))}
               {finding.evidence.map((entry) => (
                 <button key={entry.activity_id} onClick={() => onEvidence(entry)}
-                  className="mr-3 text-blue-800 underline">
+                  className="mr-3 text-blue-800 underline decoration-blue-300 underline-offset-2 hover:decoration-blue-800">
                   {finding.reason_status === "missing" ? "Entry checked" : "Source found"}:{" "}
                   {entry.author}, {formatDate(entry.occurred_at.slice(0, 10))}
                 </button>
@@ -154,7 +155,7 @@ function Answer({ summary, findings, notices, onEvidence }: {
             </li>
           );
         })}
-      </ul>
+      </ul>}
       {notices.length > 0 && (
         <Notice tone="warn">
           <ul className="space-y-1">{notices.map((notice) => <li key={notice}>{notice}</li>)}</ul>

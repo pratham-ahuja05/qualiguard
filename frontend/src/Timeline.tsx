@@ -16,8 +16,9 @@ const TOOL_TITLE: Record<string, string> = {
 };
 const MARK = { working: "…", done: "✓", warning: "!", failed: "✕" };
 const TONE = {
-  working: "text-blue-800", done: "text-emerald-800", warning: "text-amber-800",
-  failed: "text-red-800",
+  working: "bg-blue-100 text-blue-800 motion-safe:animate-pulse",
+  done: "bg-emerald-100 text-emerald-800",
+  warning: "bg-amber-100 text-amber-800", failed: "bg-red-100 text-red-800",
 };
 const STATE_LABEL = { working: "In progress", done: "Done", warning: "Warning", failed: "Failed" };
 
@@ -112,10 +113,11 @@ export function Timeline({ events, running }: { events: RunEvent[]; running: boo
   const steps = toSteps(events);
   const busy = steps.some((step) => step.state === "working");
   return (
-    <ol aria-label="Steps" aria-live="polite" className="space-y-1.5 text-sm">
+    <ol aria-label="Steps" aria-live="polite" className="text-sm">
       {steps.map((step) => (
-        <li key={step.key} className="flex gap-2">
-          <span aria-hidden className={`w-3 shrink-0 text-center font-bold ${TONE[step.state]}`}>
+        <li key={step.key} className="group relative flex gap-3 pb-3 last:pb-0">
+          <span aria-hidden className="absolute top-5 bottom-0 left-2.5 w-px bg-slate-200 group-last:hidden" />
+          <span aria-hidden className={`relative grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold ${TONE[step.state]}`}>
             {MARK[step.state]}
           </span>
           <span className="min-w-0 break-words">
@@ -126,8 +128,8 @@ export function Timeline({ events, running }: { events: RunEvent[]; running: boo
         </li>
       ))}
       {running && !busy && (
-        <li className="flex gap-2 text-slate-600">
-          <span aria-hidden className="w-3 text-center">…</span>Deciding the next step
+        <li className="flex gap-3 text-slate-600">
+          <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-full bg-slate-100 motion-safe:animate-pulse">…</span>Deciding the next step
         </li>
       )}
     </ol>

@@ -3,17 +3,20 @@
 Containers are destroyed and recreated; only the data volume is kept. Uses the
 Python standard library, its own ports and its own volume, which it removes.
 
-Usage: python scripts/verify_restart.py
+Usage: python scripts/verify_restart.py [--record]
+--record saves the results for the Reliability Lab to show as earlier evidence.
 """
 
 import json
 import os
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from http.cookiejar import CookieJar
 from pathlib import Path
 
@@ -61,7 +64,11 @@ class Browser:
             return error.code, json.load(error)
 
 
+RESULTS: list[dict] = []
+
+
 def check(label: str, passed: bool, measured: object) -> None:
+    RESULTS.append({"label": label, "measured": str(measured), "passed": passed})
     print(f"{'PASS' if passed else 'FAIL'}  {label}: {measured}")
     if not passed:
         raise SystemExit(1)
@@ -141,5 +148,10 @@ def crash_during_investigation(browser: Browser) -> None:
 if __name__ == "__main__":
     try:
         main()
+        if "--record" in sys.argv:
+            evidence = {"recorded_at": datetime.now(UTC).isoformat(timespec="seconds"),
+                        "checks": RESULTS}
+            target = ROOT / "frontend" / "src" / "restart-check.json"
+            target.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     finally:
         compose("down", "--volumes")

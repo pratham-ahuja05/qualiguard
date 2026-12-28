@@ -15,7 +15,7 @@ const FIELD_LABEL: Record<FieldName, string> = {
   due_date: "Due date", owner: "Owner", status: "Status",
 };
 
-function displayValue(field: FieldName, value: string): string {
+export function displayValue(field: FieldName, value: string): string {
   if (field === "due_date") return formatDate(value);
   return field === "status" ? humanise(value) : value;
 }
@@ -32,18 +32,20 @@ export function Inbox({ proposals, selected, onSelect }: {
 
   return (
     <section aria-label="Approval inbox"
-      className="rounded-lg border border-slate-200 bg-white">
-      <h2 className="border-b border-slate-200 p-3 text-sm font-semibold">
+      className="card">
+      <h2 className="rounded-t-xl border-b border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-ink">
         Waiting for your decision ({pending.length})
       </h2>
-      {!proposals && <p className="p-3 text-sm text-slate-600">Loading proposals…</p>}
+      {!proposals && <p className="px-4 py-3 text-sm text-slate-600">Loading proposals…</p>}
       {proposals && pending.length === 0 && (
-        <p className="p-3 text-sm text-slate-600">Nothing is waiting.</p>
+        <p className="px-4 py-3 text-sm text-slate-600">
+          Nothing is waiting. Changes the agent proposes appear here, with the old and new values.
+        </p>
       )}
       <ProposalList items={pending} selected={selected} onSelect={onSelect} />
       {decided.length > 0 && (
         <button onClick={() => setShowDecided(!showDecided)} aria-expanded={showDecided}
-          className="w-full border-t border-slate-200 p-3 text-left text-sm text-blue-800 hover:bg-slate-50">
+          className="w-full rounded-b-xl border-t border-slate-200 px-4 py-3 text-left text-sm text-blue-800 hover:bg-slate-50">
           {showDecided ? "Hide" : "Show"} decided ({decided.length})
         </button>
       )}
@@ -63,8 +65,7 @@ function ProposalList({ items, selected, onSelect }: {
         <li key={proposal.id}>
           <button onClick={() => onSelect(proposal.id)}
             aria-current={selected === proposal.id || undefined}
-            className={`w-full space-y-1 p-3 text-left hover:bg-slate-50 ${
-              selected === proposal.id ? "bg-blue-50" : ""}`}>
+            className={"row space-y-1.5 p-3"}>
             <ProposalTags proposal={proposal} />
             <ChangeLine proposal={proposal} />
           </button>
@@ -74,10 +75,10 @@ function ProposalList({ items, selected, onSelect }: {
   );
 }
 
-function ProposalTags({ proposal }: { proposal: Proposal }) {
+export function ProposalTags({ proposal }: { proposal: Proposal }) {
   return (
     <span className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="font-mono text-slate-600">{proposal.before_snapshot.record_number}</span>
+      <span className="record-no">{proposal.before_snapshot.record_number}</span>
       <Badge tone={STATUS_TONE[proposal.status]}>{humanise(proposal.status)}</Badge>
       {proposal.requires_justification && proposal.status === "pending" && (
         <Badge tone="warn">Needs justification</Badge>
@@ -96,8 +97,8 @@ export function ChangeLine({ proposal }: { proposal: Proposal }) {
         return (
           <span key={field} className="block">
             {FIELD_LABEL[field]}:{" "}
-            <del className="text-red-900">{displayValue(field, change.before)}</del> to{" "}
-            <ins className="text-emerald-900 no-underline">{displayValue(field, change.after)}</ins>
+            <del className="text-slate-500 decoration-slate-400">{displayValue(field, change.before)}</del> to{" "}
+            <ins className="font-semibold text-emerald-800 no-underline">{displayValue(field, change.after)}</ins>
           </span>
         );
       })}
@@ -137,7 +138,7 @@ export function FixturePanel({ onCreated }: { onCreated: (id: string) => void })
       <div className="flex flex-wrap gap-2">
         {scenarios.map((scenario) => (
           <button key={scenario.key} disabled={busy} onClick={() => create(scenario.key)}
-            className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-100">
+            className="btn">
             {scenario.label}
           </button>
         ))}
@@ -147,8 +148,9 @@ export function FixturePanel({ onCreated }: { onCreated: (id: string) => void })
   );
 }
 
-export function Review({ proposalId, onDecided, onAskAgain }: {
+export function Review({ proposalId, onLoaded, onDecided, onAskAgain }: {
   proposalId: string;
+  onLoaded: () => void;
   onDecided: () => Promise<void>;
   onAskAgain: (question: string) => void;
 }) {
@@ -165,6 +167,8 @@ export function Review({ proposalId, onDecided, onAskAgain }: {
     }
   }, [proposalId]);
   useEffect(() => { void load(); }, [load]);
+  const loaded = detail !== null;
+  useEffect(() => { if (loaded) onLoaded(); }, [loaded]);
 
   async function decide(decision: "approve" | "reject") {
     setBusy(true);
@@ -236,15 +240,15 @@ export function Review({ proposalId, onDecided, onAskAgain }: {
               : "(optional)"}
             <textarea value={justification} rows={2} maxLength={1000}
               onChange={(event) => setJustification(event.target.value)}
-              className="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-normal" />
+              className="field mt-1 w-full font-normal" />
           </label>
           <div className="flex gap-3">
             <button disabled={busy} onClick={() => decide("approve")}
-              className="rounded bg-emerald-700 px-4 py-2 font-medium text-white hover:bg-emerald-800">
+              className="flex-1 rounded-lg bg-emerald-700 px-4 py-2.5 font-semibold text-white transition-colors hover:bg-emerald-800">
               Approve
             </button>
             <button disabled={busy} onClick={() => decide("reject")}
-              className="rounded border border-red-700 px-4 py-2 font-medium text-red-800 hover:bg-red-50">
+              className="flex-1 rounded-lg border border-red-300 px-4 py-2.5 font-semibold text-red-800 transition-colors hover:bg-red-50">
               Reject
             </button>
           </div>
@@ -259,7 +263,7 @@ export function Review({ proposalId, onDecided, onAskAgain }: {
             decision from you.
           </p>
           <button onClick={() => onAskAgain(askAgainText(proposal))}
-            className="rounded border border-slate-300 px-3 py-1.5 hover:bg-slate-100">
+            className="btn">
             Write a new request
           </button>
         </div>
@@ -297,7 +301,7 @@ function DiffTable({ proposal, current }: { proposal: Proposal; current: Quality
               <td className={cell}>
                 {current
                   ? displayValue(field, before)
-                  : <del className="bg-red-50 text-red-900">{displayValue(field, before)}</del>}
+                  : <del className="rounded bg-red-50 px-1.5 py-0.5 text-red-900">{displayValue(field, before)}</del>}
               </td>
               {current && (
                 <td className={cell}>
@@ -309,7 +313,7 @@ function DiffTable({ proposal, current }: { proposal: Proposal; current: Quality
               <td className={cell}>
                 {after
                   ? (
-                    <ins className="bg-emerald-50 text-emerald-900 no-underline">
+                    <ins className="rounded bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-900 no-underline">
                       {displayValue(field, after)}
                     </ins>
                   )
