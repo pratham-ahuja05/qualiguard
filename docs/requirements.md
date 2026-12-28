@@ -5,7 +5,8 @@ is `scripts/browser-check.ps1`, and "production check" is `scripts/verify_produc
 
 ## The original assignment
 
-**Passed** means proven on a local machine. Nothing has been checked on a hosted service yet.
+**Passed** means proven locally by the evidence shown. The live site was checked separately on
+28 December 2026, with results in [deployment.md](deployment.md#checks-after-deployment).
 
 | Requirement | Result | Evidence |
 |---|---|---|
@@ -24,13 +25,13 @@ is `scripts/browser-check.ps1`, and "production check" is `scripts/verify_produc
 | Demo login | Passed | `test_api.py`, browser check |
 | Usage protection | Passed | `test_global_quota_holds_when_visitors_race`, `test_login_throttle_holds_under_concurrency`, production check |
 | AI key stays on the server | Passed | Production check searches logs and browser files for every secret |
-| Works with a real AI model | Passed once | One full run with `gemini-3.5-flash-lite`, before the records were reworded |
-| Diagram of the actual hosting | **Unverified** | The [diagram](deployment-diagram.svg) shows the plan. Confirm it after deployment |
+| Works with a real AI model | Passed | Two full runs with `gemini-3.5-flash-lite`: one local, one on the live site |
+| Diagram of the actual hosting | Passed | The [diagram](deployment-diagram.svg) matches what was deployed |
 | Four or five real decisions, including hosting | Passed | [decisions.md](decisions.md) |
 | Honest about the use of AI | Passed | [README](../README.md#ai-assistance) |
-| Hosted link with demo login | **Unverified** | Not deployed. Needs the author's approval |
-| Public GitHub repository, or access for the reviewer | **Unverified** | The author controls access |
-| Demo stays available during the review | **Unverified** | Risks are in [deployment.md](deployment.md#risks-until-the-review) |
+| Hosted link with demo login | Passed | <https://qualiguard-agent.vercel.app> |
+| Public GitHub repository, or access for the reviewer | **Open** | The repository was private when last checked |
+| Demo stays available during the review | **Ongoing** | Risks are in [deployment.md](deployment.md#risks-until-the-review) |
 
 None has failed.
 
@@ -51,8 +52,8 @@ None has failed.
 | Secure cookies, no API docs or fixtures, MCP refuses strangers | Production check | Passed |
 | Data survives replacing every container | Production check, restart check | Passed |
 | Migration rollback | `test_migration_can_be_reversed_and_reapplied`, production check | Passed |
-| CI | `.github/workflows/ci.yml` | **Unknown**: check the Actions tab. The production job has not been pushed |
-| Real Vercel, Render and Neon | [Checklist](deployment.md#checks-after-deployment) | **Not tested** |
+| CI | `.github/workflows/ci.yml` | **Unknown**: check the Actions tab |
+| Real Vercel, Render and Neon | [Checklist](deployment.md#checks-after-deployment) | Passed, except waking from sleep |
 
 ## Phase 2
 
@@ -109,7 +110,7 @@ separately.
 | Pending approval survives a restart | Restart check | Passed |
 | Fixtures unavailable in production | `test_production_has_no_fixtures_or_docs` | Passed |
 | Review UI | Browser check, desktop plus a mobile width check | Passed |
-| Hosted database grants | Phase 3 checklist | **Not tested** |
+| Hosted database grants | Refused statements on the live Neon database | Passed |
 
 ## Do the tests notice broken code?
 

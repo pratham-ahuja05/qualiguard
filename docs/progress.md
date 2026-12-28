@@ -1,8 +1,9 @@
 # Progress
 
-## Phase 3: complete locally on 2026-12-27, not deployed
+## Phase 3: complete, live since 2026-12-28
 
-Work is uncommitted, for the author to review and commit. Before anything changed, the Phase 2 code
+Live at <https://qualiguard-agent.vercel.app>, on Vercel, Render (two services) and Neon. The live
+checks are in [deployment.md](deployment.md#checks-after-deployment). Before anything changed, the Phase 2 code
 passed again: 211 tests, 11 of 11 restart checks, and the browser check.
 
 ### Where things are
@@ -21,13 +22,14 @@ passed again: 211 tests, 11 of 11 restart checks, and the browser check.
 
 ### Observed results on the final code
 
-All local, last run on 2026-12-28 after the visual redesign. None used a real AI.
+All local, last run on 2026-12-28. None used a real AI. The browser check and production rehearsal were
+repeated after the final restyle (Barlow typeface, plain rules), which changed only the website.
 
 | Command | Result |
 |---|---|
 | `.\scripts\test.ps1` | 229 passed, lint clean, 57 s |
 | `python scripts\verify_restart.py` | 11 of 11 passed, 59 s |
-| `python scripts\verify_production.py` | 0 failed, 56 s |
+| `python scripts\verify_production.py` | 0 failed, 63 s |
 | `.\scripts\browser-check.ps1` | Both visitors passed |
 | `docker compose up` from a clean copy without `.env` | Page and login work |
 | MCP service frozen during a question, watched in the browser | The page explains the timeout and says nothing changed |
@@ -58,11 +60,11 @@ All local, last run on 2026-12-28 after the visual redesign. None used a real AI
 
 ### Open items and risks
 
-- **Not deployed.** Vercel, Render and Neon are untested, including live steps through Vercel's proxy.
-- The reworded records have not been tried with a live model.
+- Waking the live site from sleep has not been checked.
+- Two full live AI runs have passed. That does not measure how often it works.
 - The Gemini account's real daily quota has not been confirmed.
 - The CI result is not known here.
-- `frontend/vercel.json` holds a placeholder until the API has an address.
+- The GitHub repository was private when last checked, so the reviewer needs access.
 
 ## Phase 2: complete on 2026-12-26
 
@@ -193,7 +195,6 @@ One warning remains: Starlette's test client prefers `httpx2` over `httpx`. It a
 
 ## Resume here
 
-1. Get the author's approval for each deployment target, then follow [deployment.md](deployment.md).
-2. Do every check in its last list, and record the results in `docs/requirements.md`.
-3. Compare the diagram with what was really deployed.
-4. Send the submission message (private template in `docs/interview/`).
+1. Give the reviewer access to the repository, and check that CI is green.
+2. Send the submission message (private template in `docs/interview/`).
+3. Until the review call, check the Render and Neon usage pages every few days.

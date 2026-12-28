@@ -4,9 +4,11 @@ A web chat where a quality manager asks about automotive quality records. An age
 through a separate MCP service, shows each step live, and proposes changes. Nothing changes until a
 person approves it, and competing approvals cannot corrupt a record.
 
-**Status:** everything works locally, and the hosted setup has been rehearsed locally over HTTPS. It
-is **not deployed yet**. The assignment example has passed once with live Gemini; the automated tests
-use a labelled test model.
+**Live demo:** <https://qualiguard-agent.vercel.app>. The login is shared privately. Free hosting sleeps
+when idle, so the first visit can take about a minute.
+
+**Status:** deployed on 28 December 2026, and working with live Gemini. The automated tests use a
+labelled test model.
 
 | View | What it is for |
 |---|---|
@@ -107,8 +109,8 @@ but cannot change a record. The AI key stays in the API.
   It does not resume, but saved proposals remain.
 - Workspace isolation relies on application queries plus composite foreign keys, not row-level
   security.
-- The hosted plan uses free services that sleep when idle, so the first visit can take about a minute.
-- Live AI results come from one full run. That shows it can work, not how often it does.
+- The hosted demo uses free services that sleep when idle, so the first visit can take about a minute.
+- Live AI results come from two full runs. That shows it can work, not how often it does.
 - Everyone shares one demo account; the browser cookie is what separates workspaces.
 
 ## Dependencies

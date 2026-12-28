@@ -62,7 +62,7 @@ Smaller choices behind the five main [decisions](decisions.md).
 
 ## 6. A signed token per run for MCP
 
-- **Context:** On the planned host, the MCP address will be public.
+- **Context:** On free Render hosting, the MCP address is public.
 - **Choice:** A short-lived signed token holds the workspace, user, run and whether proposing is
   allowed. The operation key travels in request metadata, which the model cannot see.
 - **Rejected:** One shared static key, which would leave the workspace as an unproven argument.

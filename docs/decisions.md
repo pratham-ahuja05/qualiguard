@@ -94,5 +94,5 @@ Smaller choices are in [design-notes.md](design-notes.md). Test names refer to `
   The MCP address is public, so its token check is the only thing in front of it.
 - **Revisit when:** Real users depend on it. The first step is a paid Render plan, with no sleeping
   and a private network for MCP.
-- **Evidence:** `scripts/verify_production.py` runs this layout locally over HTTPS.
-  **The hosted version has not been deployed or tested yet.**
+- **Evidence:** The live site, with its checks in [deployment.md](deployment.md#checks-after-deployment).
+  `scripts/verify_production.py` rehearses the same layout locally over HTTPS.

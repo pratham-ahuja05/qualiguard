@@ -2,8 +2,8 @@
 
 ## Hosted
 
-**Planned, not deployed yet.** The same layout has run locally over HTTPS with
-`scripts/verify_production.py`. To redraw [the SVG](deployment-diagram.svg) after an edit, run
+**Live since 28 December 2026** at <https://qualiguard-agent.vercel.app>. The same layout can be
+rehearsed locally over HTTPS with `scripts/verify_production.py`. To redraw [the SVG](deployment-diagram.svg) after an edit, run
 `.\scripts\render-diagram.ps1`.
 
 ```mermaid
@@ -17,7 +17,7 @@ flowchart TB
         M["qualiguard-mcp<br/>four tools<br/>holds: qg_mcp password, signing key"]
     end
     subgraph neon["Neon, Singapore"]
-        P[("PostgreSQL 17")]
+        P[("PostgreSQL 18")]
     end
     G["Google Gemini API"]
     O["Developer's machine<br/>migrations only<br/>holds: owner password"]

@@ -1,7 +1,14 @@
 # Deployment
 
-**Status: nothing is deployed.** These steps are ready to follow, and the same layout passed locally
-over HTTPS (`python scripts\verify_production.py`). Hosted checks are at the end, all pending.
+**Status: live since 28 December 2026.**
+
+| Part | Address |
+|---|---|
+| Website | <https://qualiguard-agent.vercel.app> |
+| API | `https://qualiguard-api.onrender.com` |
+| MCP service | `https://qualiguard-mcp.onrender.com/mcp`, refuses calls without a run token |
+
+The steps below are how it was set up. The results of the live checks are near the end.
 
 Plan facts were read from the providers' documentation on 26 December 2026. Check them again in your
 own dashboards, because free plans change. None of these steps needs a payment card. If a provider
@@ -30,7 +37,8 @@ reuse local values: production refuses anything that starts with `local-only-`.
 
 ## 2. Create the database (Neon)
 
-1. Create a free project named `qualiguard`: PostgreSQL 17, region AWS Singapore.
+1. Create a free project named `qualiguard`: PostgreSQL 17 or 18, region AWS Singapore. The live
+   project uses 18, and all tests pass on both.
 2. Copy the connection string with **connection pooling turned off**. Everything here uses the direct
    address, because the two services open few connections.
 3. In the repository root, create `.env.hosted`. Git ignores it, and Docker builds never copy it.
@@ -93,8 +101,8 @@ Expected: `ERROR:  permission denied for table quality_records`. If it prints `U
 
 ## 5. Create the website (Vercel)
 
-1. In [frontend/vercel.json](../frontend/vercel.json), replace `REPLACE-WITH-API-HOST` with the API's
-   real Render name. Commit and push. This address is not a secret.
+1. In [frontend/vercel.json](../frontend/vercel.json), check that the address is the API's real Render
+   name. Commit and push. This address is not a secret.
 2. In Vercel choose **Add New > Project** and select the repository. Set **Root Directory** to
    `frontend`. The framework, build command and output folder come from `vercel.json`.
 3. Add no environment variables. The website needs none, and a key placed here could become public.
@@ -108,7 +116,7 @@ Login limits need the visitor's address, which arrives through several proxies.
 2. In the API's Render logs, find `Login request passed through N forwarded address entries`.
 3. Set `TRUSTED_PROXY_HOPS` to that number and redeploy the API.
 
-Until then the limit still works, but all visitors share it.
+Until then the limit still works, but all visitors share it. On the live site the number is 4.
 
 ## Quotas
 
@@ -133,25 +141,30 @@ calls. Divide your daily requests by about 10 for `GLOBAL_DAILY_RUNS`, and set
 | Release with a new migration | Run step 3 first, then deploy the API and MCP, then the website. Migrations so far only add things, so the old code keeps working |
 | Roll back the code | Render: the service's **Deploys** page, choose an earlier deploy, then **Rollback**. Vercel: **Deployments**, then **Instant Rollback** |
 | Roll back the last migration | Roll back the code first, then run `docker run --rm --env-file .env.hosted qualiguard-migrate python -m qualiguard.ops.bootstrap downgrade 0002`. **This deletes saved Lab results** |
+| Change the demo password | Edit `DEMO_PASSWORD` in `.env.hosted` (12 characters or more) and run step 3 |
 | Change a database password | Edit `.env.hosted`, run step 3, then update `DATABASE_URL` on that service |
 | Change the signing key | Update both services. Investigations in progress will fail |
 
 ## Checks after deployment
 
-All **pending**. Do them in a private browser window.
+Done on 28 December 2026. "Script" means requests sent to the live site. "Author" means checked by hand
+in a browser.
 
-- [ ] The website opens over HTTPS, and a wrong password is refused
-- [ ] The demo login works, and the model shown is Gemini
-- [ ] The assignment question shows its steps one by one, not all at the end
-- [ ] Every explanation links to its evidence
-- [ ] Approving CA-1001 changes its due date, and rejecting CA-1003 changes nothing
-- [ ] Both decisions appear in Audit
-- [ ] All four Lab experiments pass
-- [ ] After restarting the API in Render, the decisions and waiting proposals are still there
-- [ ] A call to MCP without a token is refused. Expect `401`:
-      `curl.exe -s -o NUL -w "%{http_code}" -X POST https://<mcp name>.onrender.com/mcp`
-- [ ] `https://<api name>.onrender.com/docs` is not found
-- [ ] After 20 quiet minutes, the website shows "Starting the server…" and then continues
+| Check | Result | By |
+|---|---|---|
+| Website opens over HTTPS with its security headers | Passed | Script |
+| Wrong password is refused, and the demo login works | Passed | Script |
+| Cookies are Secure, and logout ends access | Passed | Script |
+| 45 records are created, and the model is live Gemini | Passed | Script |
+| All four Lab experiments | Passed | Script |
+| MCP refuses calls with no token or a wrong one (401) | Passed | Script |
+| API docs and test fixtures are not found | Passed | Script |
+| Requests from another website are refused (403) | Passed | Script |
+| `qg_mcp` cannot change a record or read users in Neon | Passed | Script |
+| Assignment question with live Gemini, steps shown live | Passed | Author |
+| Approve, reject and Audit | Passed | Author |
+| A waiting proposal survives an API restart | Passed | Author |
+| After 20 quiet minutes, "Starting the server…" and then the page | **Not checked yet** | |
 
 ## Risks until the review
 
@@ -161,7 +174,8 @@ All **pending**. Do them in a private browser window.
   every few days, and have no other free Render services running in the same workspace.
 - **Restarts.** Render may restart free services at any time. An investigation in progress is then
   marked interrupted. Saved proposals and decisions are not affected.
-- **Streaming.** Whether live steps pass through Vercel's proxy smoothly is unproven until tested. If
-  not, the page fetches the same steps itself after 5 seconds.
+- **Streaming.** Live steps work through Vercel's proxy today. If that changes, the page fetches the
+  same steps itself after a few quiet seconds.
+- **Shared AI limit.** All visitors together get 15 questions a day, and each browser gets 5.
 - **Direct calls.** Someone who calls the Render address directly can fake their address and avoid the
   per-visitor login limit. The overall login limit still applies.
